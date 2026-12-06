@@ -1,0 +1,30 @@
+info:
+  name: "01. POST task ca admin (403)"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{api}}/computers/{{computer1Id}}/scripts/{{scriptId}}/tasks"
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("403 Forbidden: doar maintainerul porneste task-uri (SP 1.3)", function () {
+          expect(res.getStatus(), JSON.stringify(res.getBody())).to.equal(403);
+        });
+        test("Eroarea e application/problem+json (RFC 9457)", function () {
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+          expect(res.getBody().status).to.equal(403);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

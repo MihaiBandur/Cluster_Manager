@@ -1,0 +1,26 @@
+info:
+  name: "User inexistent -> NOT_FOUND"
+  type: grpc
+  seq: 2
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/ActivateAccount
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "nu_exista_xyz",
+          "password": "x"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        test("Status NOT_FOUND (5)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(5);
+        });

@@ -1,0 +1,26 @@
+info:
+  name: 03. ActivateAccount maintainer_test
+  type: grpc
+  seq: 3
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/ActivateAccount
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "{{process.env.MAINTAINER_USERNAME}}",
+          "password": "{{process.env.MAINTAINER_PASSWORD}}"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        test("Cont activat (0) sau activ deja (7 PERMISSION_DENIED)", function () {
+          expect([0, 7], "Mesajul serverului: " + bru.grpc.response.statusText).to.include(bru.grpc.response.statusCode);
+        });

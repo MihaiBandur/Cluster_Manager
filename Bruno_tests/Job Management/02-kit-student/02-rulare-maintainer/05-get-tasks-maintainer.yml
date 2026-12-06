@@ -1,0 +1,40 @@
+info:
+  name: "05. GET tasks din Job Status (doar ale maintainerului)"
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{status}}/tasks?items_per_page=100"
+  auth:
+    type: bearer
+    token: "{{maintainerToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Lista din Job Status Service e sortata descrescator dupa id, deci cele mai noi
+        // task-uri sunt pe prima pagina (nu mai cautam ultima pagina, ca la lista din JMS).
+        const items = res.getBody().items;
+        test("200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+        test("Ultimul task pornit (pe cluster) apare in lista", function () {
+          expect(items.map((task) => task.id)).to.include(bru.getVar("clusterTaskId"));
+        });
+        test("Maintainerul vede doar task-urile lui (L4 2.2, punctele 5 si 6)", function () {
+          const name = bru.getVar("maintainerName");
+          expect(name, "lipseste numele maintainerului (11. POST user)").to.be.a("string").and.not.empty;
+          items.forEach((task) => expect(task.user_name).to.equal(name));
+        });
+        test("Listele nu includ results (SP 1.4, L4 2.2 punctul 7)", function () {
+          items.forEach((task) => expect(task).to.not.have.property("results"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

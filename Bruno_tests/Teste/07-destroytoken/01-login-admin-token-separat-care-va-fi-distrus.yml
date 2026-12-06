@@ -1,0 +1,32 @@
+info:
+  name: "Login admin (token separat, care va fi distrus)"
+  type: grpc
+  seq: 1
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/Login
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "admin",
+          "password": "parola"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        test("Status OK (0)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(0);
+        });
+
+        const data = (bru.grpc.response.messages.get(0) || {}).data || {};
+
+        if (data.token) {
+          bru.setVar("tokenDeDistrus", data.token);
+        }

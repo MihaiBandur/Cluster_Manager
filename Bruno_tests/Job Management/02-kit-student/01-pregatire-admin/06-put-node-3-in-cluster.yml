@@ -1,0 +1,26 @@
+info:
+  name: "06. PUT node-3 in cluster"
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{api}}/clusters/{{clusterId}}/computers/{{computer3Id}}"
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("201 Created (legatura noua) sau 204 No Content (exista deja)", function () {
+          expect(res.getStatus(), JSON.stringify(res.getBody())).to.be.oneOf([201, 204]);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

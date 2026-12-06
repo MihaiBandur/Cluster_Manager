@@ -1,0 +1,43 @@
+info:
+  name: "01. POST task: salut pe node-1"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{api}}/computers/{{computer1Id}}/scripts/{{scriptId}}/tasks"
+  auth:
+    type: bearer
+    token: "{{maintainerToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 202) {
+          bru.setVar("taskId", res.getBody().id);
+          // Cererea urmatoare urmeaza Location, ca un client care navigheaza prin link-uri.
+          bru.setVar("taskUrl", res.getHeader("location"));
+        }
+    - type: tests
+      code: |-
+        test("202 Accepted: rularea a fost acceptata (RFC 9110 15.3.3)", function () {
+          expect(res.getStatus(), JSON.stringify(res.getBody())).to.equal(202);
+        });
+        test("Location indica task-ul din Job Status Service (SP 1.3, L3 2.2)", function () {
+          const location = bru.interpolate("{{status}}/tasks/") + res.getBody().id;
+          expect(res.getHeader("location")).to.equal(location);
+          expect(res.getBody()._links.self.href).to.equal(location);
+        });
+        test("Task-ul are tinta ceruta de executor (target)", function () {
+          const body = res.getBody();
+          expect(body.target.tip).to.equal("calculator");
+          expect(body.target.id).to.equal(bru.getVar("computer1Id"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

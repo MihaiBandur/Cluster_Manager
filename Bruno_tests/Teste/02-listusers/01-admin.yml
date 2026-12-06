@@ -1,0 +1,58 @@
+info:
+  name: "Admin -> OK, lista cu uid, username, role, is_active"
+  type: grpc
+  seq: 1
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/ListUsers
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "token": "{{adminToken}}"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+        const lipsa = ["adminToken"].filter(v => !bru.getVar(v));
+        if (lipsa.length) {
+          test("Ruleaza intai folderul 00 Pregatire (lipsesc: " + lipsa.join(", ") + ")", function () {
+            expect(lipsa).to.have.lengthOf(0);
+          });
+        }
+
+        test("Status OK (0)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(0);
+        });
+
+        const data = (bru.grpc.response.messages.get(0) || {}).data || {};
+
+        const accounts = data.accounts || [];
+        test("Contul admin apare cu toate campurile cerute", function () {
+          const admin = accounts.find(a => a.username === "admin");
+          expect(admin, "admin lipseste din lista").to.exist;
+          expect(admin.uid).to.match(UUID_V7);
+          expect(admin.role).to.equal("ADMIN");
+          expect(admin.is_active).to.equal(true);
+        });
+        test("Maintainerul creat in Pregatire apare in lista", function () {
+          const nou = accounts.find(a => a.username === bru.getVar("userNou"));
+          expect(nou, "contul creat nu apare in lista").to.exist;
+          expect(nou.uid).to.equal(bru.getVar("userNouUid"));
+          expect(nou.role).to.equal("MAINTAINER");
+        });
+        test("Parolele nu sunt trimise in raspuns", function () {
+          accounts.forEach(a => expect(a).to.not.have.property("password"));
+        });
+        const admin = accounts.find(a => a.username === "admin");
+        if (admin) {
+          bru.setVar("adminUid", admin.uid);
+        }

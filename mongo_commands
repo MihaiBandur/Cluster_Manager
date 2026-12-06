@@ -1,0 +1,6 @@
+show collections                  
+db.tasks.find()                   
+db.tasks.find().limit(5)          
+db.tasks.countDocuments()         
+db.computers.findOne()            
+db.getCollectionInfos({ name: "tasks" })   

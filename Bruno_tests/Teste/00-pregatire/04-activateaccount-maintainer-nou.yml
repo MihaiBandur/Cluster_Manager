@@ -1,0 +1,39 @@
+info:
+  name: "04. ActivateAccount maintainer nou"
+  type: grpc
+  seq: 4
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/ActivateAccount
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "{{userNou}}",
+          "password": "parola_test"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        const lipsa = ["userNou"].filter(v => !bru.getVar(v));
+        if (lipsa.length) {
+          test("Ruleaza intai folderul 00 Pregatire (lipsesc: " + lipsa.join(", ") + ")", function () {
+            expect(lipsa).to.have.lengthOf(0);
+          });
+        }
+
+        test("Status OK (0)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(0);
+        });
+
+        const data = (bru.grpc.response.messages.get(0) || {}).data || {};
+
+        test("Activarea NU intoarce token (cerinta din laborator)", function () {
+          expect(data).to.not.have.property("token");
+        });

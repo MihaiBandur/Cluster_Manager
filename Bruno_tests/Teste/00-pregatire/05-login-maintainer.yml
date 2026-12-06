@@ -1,0 +1,80 @@
+info:
+  name: "05. Login maintainer"
+  type: grpc
+  seq: 5
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/Login
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "{{userNou}}",
+          "password": "parola_test"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        // Decodeaza payload-ul unui JWS (base64url -> JSON), fara biblioteci externe.
+        function decodeJwtPayload(token) {
+          const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+          let bits = 0, value = 0, json = "";
+          for (const ch of token.split(".")[1]) {
+            value = ((value << 6) | alphabet.indexOf(ch)) & 0xffffff;
+            bits += 6;
+            if (bits >= 8) {
+              bits -= 8;
+              json += String.fromCharCode((value >> bits) & 0xff);
+            }
+          }
+          return JSON.parse(json);
+        }
+
+        function encodeBase64Url(text) {
+          const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+          let bits = 0, value = 0, out = "";
+          for (let i = 0; i < text.length; i++) {
+            value = ((value << 8) | text.charCodeAt(i)) & 0xffffff;
+            bits += 8;
+            while (bits >= 6) {
+              bits -= 6;
+              out += alphabet[(value >> bits) & 63];
+            }
+          }
+          if (bits > 0) out += alphabet[(value << (6 - bits)) & 63];
+          return out;
+        }
+
+        const lipsa = ["userNou"].filter(v => !bru.getVar(v));
+        if (lipsa.length) {
+          test("Ruleaza intai folderul 00 Pregatire (lipsesc: " + lipsa.join(", ") + ")", function () {
+            expect(lipsa).to.have.lengthOf(0);
+          });
+        }
+
+        test("Status OK (0)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(0);
+        });
+
+        const data = (bru.grpc.response.messages.get(0) || {}).data || {};
+
+        test("Token-ul are role MAINTAINER (2) si sub = uid-ul contului", function () {
+          const claims = decodeJwtPayload(data.token);
+          expect(claims.role).to.equal(2);
+          expect(claims.sub).to.equal(bru.getVar("userNouUid"));
+        });
+        if (data.token) {
+          bru.setVar("maintainerToken", data.token);
+          // Token falsificat: payload-ul maintainerului cu role schimbat in 1 (ADMIN), dar cu semnatura
+          // originala. Daca serverul verifica integritatea, trebuie sa-l respinga.
+          const parts = data.token.split(".");
+          const claims = decodeJwtPayload(data.token);
+          claims.role = 1;
+          bru.setVar("tokenFalsificat", parts[0] + "." + encodeBase64Url(JSON.stringify(claims)) + "." + parts[2]);
+        }

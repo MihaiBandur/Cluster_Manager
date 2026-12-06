@@ -1,0 +1,26 @@
+info:
+  name: "05. PUT instaleaza esec pe node-1"
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{api}}/computers/{{computer1Id}}/scripts/{{failScriptId}}"
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("201 Created: scriptul a fost instalat", function () {
+          expect(res.getStatus(), JSON.stringify(res.getBody())).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

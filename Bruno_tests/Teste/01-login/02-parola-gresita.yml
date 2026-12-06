@@ -1,0 +1,26 @@
+info:
+  name: "Parola gresita -> UNAUTHENTICATED"
+  type: grpc
+  seq: 2
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/Login
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "admin",
+          "password": "gresita"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        test("Status UNAUTHENTICATED (16)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(16);
+        });

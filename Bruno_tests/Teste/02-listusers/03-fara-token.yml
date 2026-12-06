@@ -1,0 +1,25 @@
+info:
+  name: "Fara token -> PERMISSION_DENIED"
+  type: grpc
+  seq: 3
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/ListUsers
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "token": ""
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        test("Status PERMISSION_DENIED (7)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(7);
+        });

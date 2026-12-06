@@ -1,0 +1,40 @@
+info:
+  name: 01. Login admin
+  type: grpc
+  seq: 1
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/Login
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "admin",
+          "password": "parola_admin"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        test("Status OK (0)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(0);
+        });
+
+        const data = (bru.grpc.response.messages.get(0) || {}).data || {};
+
+        test("Raspunsul contine un token JWS (header.payload.semnatura)", function () {
+          expect(data.token).to.be.a("string");
+          expect(data.token.split(".").length).to.equal(3);
+        });
+        if (data.token) {
+          bru.setVar("adminToken", data.token);
+        }
+        // Nume unice pentru conturile create in pasii urmatori, ca testele sa poata fi rulate de mai multe ori.
+        const suffix = Date.now();
+        bru.setVar("userNou", "bruno_" + suffix);
+        bru.setVar("userNeactivat", "bruno_neactivat_" + suffix);

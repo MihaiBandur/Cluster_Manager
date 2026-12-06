@@ -1,0 +1,42 @@
+info:
+  name: "03. AddAccount cont care ramane neactivat"
+  type: grpc
+  seq: 3
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/AddAccount
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "token": "{{adminToken}}",
+          "username": "{{userNeactivat}}",
+          "role": "MAINTAINER"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+        const lipsa = ["adminToken", "userNeactivat"].filter(v => !bru.getVar(v));
+        if (lipsa.length) {
+          test("Ruleaza intai folderul 00 Pregatire (lipsesc: " + lipsa.join(", ") + ")", function () {
+            expect(lipsa).to.have.lengthOf(0);
+          });
+        }
+
+        test("Status OK (0)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(0);
+        });
+
+        const data = (bru.grpc.response.messages.get(0) || {}).data || {};
+
+        test("uid-ul generat este UUIDv7", function () {
+          expect(data.uid).to.match(UUID_V7);
+        });

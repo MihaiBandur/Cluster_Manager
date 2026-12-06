@@ -1,0 +1,11 @@
+openapi: 3.1.0            # versiunea specificatiei
+info: {title, version}    # obligatorii, alaturi de openapi
+security:                 # implicit, fiecare operatie cere Bearer
+  - bearerAuth: []
+paths:                    # rutele: cale -> metoda -> parameters / requestBody / responses
+components:               # piese refolosibile, referite cu $ref
+  schemas:                # forma JSON a datelor (JSON Schema 2020-12)
+  parameters:             # Id, Page, ItemsPerPage
+  responses:              # NotFound, Unauthorized, UnprocessableContent...
+  headers:                # Location, WWW-Authenticate, Accept
+  securitySchemes:        # bearerAuth: type http, scheme bearer

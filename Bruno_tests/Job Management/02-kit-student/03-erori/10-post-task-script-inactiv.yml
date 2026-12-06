@@ -1,0 +1,30 @@
+info:
+  name: "10. POST task cu script inactiv (409)"
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{api}}/computers/{{computer1Id}}/scripts/{{inactiveScriptId}}/tasks"
+  auth:
+    type: bearer
+    token: "{{maintainerToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("409 Conflict: scriptul nu este activ", function () {
+          expect(res.getStatus(), JSON.stringify(res.getBody())).to.equal(409);
+        });
+        test("Eroarea e application/problem+json (RFC 9457)", function () {
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+          expect(res.getBody().status).to.equal(409);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

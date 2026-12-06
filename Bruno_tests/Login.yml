@@ -1,0 +1,18 @@
+info:
+  name: Login
+  type: grpc
+  seq: 1
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/Login
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "admin",
+          "password": "parola_admin"
+        }
+  auth: inherit

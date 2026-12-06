@@ -1,0 +1,26 @@
+info:
+  name: "09. PUT instaleaza scriptul inactiv pe node-1"
+  type: http
+  seq: 9
+
+http:
+  method: PUT
+  url: "{{api}}/computers/{{computer1Id}}/scripts/{{inactiveScriptId}}"
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("201 Created: scriptul a fost instalat", function () {
+          expect(res.getStatus(), JSON.stringify(res.getBody())).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

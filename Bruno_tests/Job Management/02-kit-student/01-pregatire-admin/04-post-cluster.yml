@@ -1,0 +1,55 @@
+info:
+  name: "04. POST cluster laborator-kit"
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{api}}/clusters"
+  body:
+    type: json
+    data: |-
+      {
+        "nume": "laborator-kit"
+      }
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // 201: clusterul e nou. 409: exista deja de la o rulare anterioara (camp unic),
+        // asa ca il cautam in lista. Astfel folderul poate fi rulat de mai multe ori.
+        if (res.getStatus() === 201) {
+          bru.setVar("clusterId", res.getBody().id);
+        } else if (res.getStatus() === 409) {
+          const list = await bru.sendRequest({
+            method: "GET",
+            url: bru.interpolate("{{api}}/clusters?items_per_page=100"),
+            headers: { Authorization: "Bearer " + bru.getVar("adminToken") }
+          });
+          const found = list.data.items.find((item) => item.nume === "laborator-kit");
+          bru.setVar("clusterId", found ? found.id : "");
+        }
+    - type: tests
+      code: |-
+        test("201 Created (nou) sau 409 Conflict (exista deja)", function () {
+          expect(res.getStatus()).to.be.oneOf([201, 409]);
+        });
+        if (res.getStatus() === 201) {
+          test("Location indica resursa noua (RFC 9110 10.2.2)", function () {
+            expect(res.getHeader("location")).to.equal("/api/manager/clusters/" + res.getBody().id);
+          });
+        }
+        test("Avem id-ul in variabila clusterId", function () {
+          expect(bru.getVar("clusterId"), "nu am gasit resursa existenta").to.match(/^[0-9a-f]{24}$/);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,54 @@
+info:
+  name: "Login admin -> OK, token cu claim-urile cerute"
+  type: grpc
+  seq: 1
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/Login
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "username": "admin",
+          "password": "parola"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+        // Decodeaza payload-ul unui JWS (base64url -> JSON), fara biblioteci externe.
+        function decodeJwtPayload(token) {
+          const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+          let bits = 0, value = 0, json = "";
+          for (const ch of token.split(".")[1]) {
+            value = ((value << 6) | alphabet.indexOf(ch)) & 0xffffff;
+            bits += 6;
+            if (bits >= 8) {
+              bits -= 8;
+              json += String.fromCharCode((value >> bits) & 0xff);
+            }
+          }
+          return JSON.parse(json);
+        }
+
+        test("Status OK (0)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(0);
+        });
+
+        const data = (bru.grpc.response.messages.get(0) || {}).data || {};
+
+        test("Token-ul contine iss, sub, exp (1 ora), jti si role", function () {
+          const claims = decodeJwtPayload(data.token);
+          expect(claims.iss).to.equal("http://127.0.0.1:50051");
+          expect(claims.sub).to.match(UUID_V7);
+          expect(claims.jti).to.match(UUID_V7);
+          expect(claims.role).to.equal(1);
+          expect(claims.exp - Date.now() / 1000).to.be.closeTo(3600, 60);
+        });

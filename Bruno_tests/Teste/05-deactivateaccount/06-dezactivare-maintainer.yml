@@ -1,0 +1,33 @@
+info:
+  name: "Dezactivare maintainer -> OK"
+  type: grpc
+  seq: 6
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/DeactivateAccount
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "token": "{{adminToken}}",
+          "username": "{{userNou}}"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        const lipsa = ["adminToken", "userNou"].filter(v => !bru.getVar(v));
+        if (lipsa.length) {
+          test("Ruleaza intai folderul 00 Pregatire (lipsesc: " + lipsa.join(", ") + ")", function () {
+            expect(lipsa).to.have.lengthOf(0);
+          });
+        }
+
+        test("Status OK (0)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(0);
+        });

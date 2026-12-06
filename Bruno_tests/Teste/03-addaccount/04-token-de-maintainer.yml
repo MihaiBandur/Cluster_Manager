@@ -1,0 +1,34 @@
+info:
+  name: "Token de maintainer -> PERMISSION_DENIED"
+  type: grpc
+  seq: 4
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/AddAccount
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "token": "{{maintainerToken}}",
+          "username": "bruno_creat_de_maintainer",
+          "role": "MAINTAINER"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        const lipsa = ["maintainerToken"].filter(v => !bru.getVar(v));
+        if (lipsa.length) {
+          test("Ruleaza intai folderul 00 Pregatire (lipsesc: " + lipsa.join(", ") + ")", function () {
+            expect(lipsa).to.have.lengthOf(0);
+          });
+        }
+
+        test("Status PERMISSION_DENIED (7)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(7);
+        });

@@ -1,0 +1,51 @@
+info:
+  name: "04. GET task cluster (asteapta rezultatul)"
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{clusterTaskUrl}}"
+  auth:
+    type: bearer
+    token: "{{maintainerToken}}"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Rularea se face in fundal (202 Accepted, RFC 9110 15.3.3): executorul din student-kit
+        // copiaza scriptul prin SSH si il ruleaza. Asteptam pana task-ul ajunge "finished"
+        // (cel mult 60 s), apoi Bruno trimite cererea de mai jos si verifica rezultatul.
+        // Citim task-ul din Job Status Service, la adresa primita in Location.
+        const url = bru.getVar("clusterTaskUrl");
+        const headers = { Authorization: "Bearer " + bru.getVar("maintainerToken") };
+        for (let i = 0; i < 60; i++) {
+          const task = await bru.sendRequest({ method: "GET", url, headers });
+          if (task.data.state === "finished") {
+            break;
+          }
+          await bru.sleep(1000);
+        }
+    - type: tests
+      code: |-
+        const task = res.getBody();
+        test("200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+        test("Task-ul s-a terminat cu succes pe ambele calculatoare", function () {
+          expect(task.state, "executorul nu a terminat in 60 s").to.equal("finished");
+          expect(task.status, JSON.stringify(task.results)).to.equal("succeeded");
+        });
+        test("Rezultate de la node-2 si node-3", function () {
+          const computers = task.results.map((result) => result.id_comp).sort();
+          expect(computers).to.deep.equal([bru.getVar("computer2Id"), bru.getVar("computer3Id")].sort());
+          task.results.forEach((result) => expect(result.exit_code).to.equal(0));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

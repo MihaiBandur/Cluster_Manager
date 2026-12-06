@@ -1,0 +1,27 @@
+info:
+  name: 02. AddAccount maintainer_test
+  type: grpc
+  seq: 2
+
+grpc:
+  url: grpc://127.0.0.1:50051
+  method: /auth.Auth/AddAccount
+  methodType: unary
+  protoFilePath: ../auth_service/auth.proto
+  message:
+    - title: message 1
+      message: |-
+        {
+          "token": "{{adminToken}}",
+          "username": "{{process.env.MAINTAINER_USERNAME}}",
+          "role": "MAINTAINER"
+        }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: grpc:after-call-end
+      code: |-
+        test("Cont creat (0) sau existent deja (6 ALREADY_EXISTS)", function () {
+          expect([0, 6], "Mesajul serverului: " + bru.grpc.response.statusText).to.include(bru.grpc.response.statusCode);
+        });

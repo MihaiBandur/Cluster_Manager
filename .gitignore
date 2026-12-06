@@ -122,4 +122,7 @@ Thumbs.db
 .claude/settings.local.json
 
 # Fisierele scripturilor incarcate local (upload, Faza 6.2)
-database_layer_service/data/
+go_services/data/
+
+
+laboratoare

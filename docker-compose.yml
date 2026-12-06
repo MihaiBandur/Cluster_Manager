@@ -30,6 +30,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    restart: unless-stopped
     networks: [auth-db]
   mongodb:
     image: mongodb/mongodb-atlas-local:8.0.34
@@ -72,11 +73,12 @@ services:
     tmpfs:
       - /data/db:mode=1777
       - /data/configdb:mode=1777
+    restart: unless-stopped
 
   # A&A Services (gRPC). Ruleaza fie aici, fie local cu "python auth_service.py",
   # nu amandoua deodata: folosesc acelasi port.
   auth:
-    build: ./auth_service
+    build: ./a&a_service
     environment:
       AUTH_ADDR: 0.0.0.0:50051 # in container ascultam pe toate interfetele, nu doar pe 127.0.0.1
       DB_HOST: mariadb         # numele serviciului e si numele lui in reteaua Docker
@@ -99,9 +101,8 @@ services:
   job-management:
     build:
       context: .   # radacina: imaginea are nevoie si de student-kit/rest-service/ssh-executor
-      dockerfile: database_layer_service/Dockerfile
+      dockerfile: go_services/Dockerfile
     environment:
-      STORAGE: mongo
       MONGO_ADDR: mongodb:27017
       MONGO_DB_NAME: ${MONGO_DB_NAME}
       MONGO_APP_USERNAME: ${MONGO_APP_USERNAME}
@@ -111,7 +112,7 @@ services:
       # SP 1.3: canalul catre executor si link-ul catre Job Status Service; daca lipseste
       # oricare, task-urile sunt mock. JOB_STATUS_URL e adresa viitorului Job Status Service.
       IPC_SOCKET_PATH: /run/lab-manager/ipc/executor.sock
-      JOB_STATUS_URL: ${JOB_STATUS_URL:-http://job-status:8081}
+      JOB_STATUS_URL: ${JOB_STATUS_URL:-http://localhost:8081}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       # Pentru executorul din kit: baza noastra si colectia de task-uri (implicit ar fi "jobs").
       MONGODB_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongodb:27017/${MONGO_DB_NAME}?authSource=${MONGO_DB_NAME}&directConnection=true
@@ -135,6 +136,30 @@ services:
         condition: service_healthy
     restart: unless-stopped
     networks: [jobs-db, services, lab-net]
+
+  job-status:
+    build: 
+      context: .
+      dockerfile: go_services/cmd/job-status/Dockerfile
+
+    environment:
+      MONGO_ADDR: mongodb:27017
+      MONGO_DB_NAME: ${MONGO_DB_NAME}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
+      AUTH_GRPC_ADDR: auth:50051
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      - "127.0.0.1:8081:8081" 
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      auth:
+        condition: service_started
+    restart: unless-stopped
+    networks: [jobs-db, services]
+
+
 
   # Genereaza o singura data perechea de chei SSH a executorului (student-kit).
   lab-ssh-key-init:

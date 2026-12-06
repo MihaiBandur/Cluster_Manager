@@ -1,0 +1,55 @@
+info:
+  name: "07. POST script salut (upload multipart)"
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{api}}/scripts"
+  body:
+    type: multipart-form
+    data:
+      - name: name
+        type: text
+        value: "salut"
+      - name: store_comp
+        type: text
+        value: "/home/labuser/scripts/salut.sh"
+      - name: is_active
+        type: text
+        value: "true"
+      - name: file
+        type: file
+        value:
+          - "fisiere-test/salut.sh"
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("scriptId", res.getBody().id);
+        }
+    - type: tests
+      code: |-
+        test("201 Created", function () {
+          expect(res.getStatus(), JSON.stringify(res.getBody())).to.equal(201);
+        });
+        test("Location indica scriptul nou", function () {
+          expect(res.getHeader("location")).to.equal("/api/manager/scripts/" + res.getBody().id);
+        });
+        test("Fisierul e salvat pe volumul partajat cu executorul", function () {
+          const body = res.getBody();
+          expect(body.store_path).to.equal("/var/lib/lab-manager/scripts/" + body.id + "/salut.sh");
+          expect(body.is_active).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -12,6 +12,7 @@ import (
 	"job-management-service/internal/executor"
 	"job-management-service/internal/files"
 	"job-management-service/internal/handler"
+	"job-management-service/internal/httpx"
 	"job-management-service/internal/repository/mongodb"
 
 	"job-management-service/api"
@@ -72,8 +73,8 @@ func main() {
 
 	router := handler.NewRouter(deps)
 
-	log.Printf("Job Management Service asculta pe portul %s", cfg.Port)
-	if err := router.Run(":" + cfg.Port); err != nil {
+	log.Printf("Job Management Service asculta pe portul %s (HTTPS: %t)", cfg.Port, cfg.TLS.CertFile != "")
+	if err := httpx.Serve(router, cfg.Port, cfg.TLS.CertFile, cfg.TLS.KeyFile); err != nil {
 		log.Fatal(err)
 	}
 }

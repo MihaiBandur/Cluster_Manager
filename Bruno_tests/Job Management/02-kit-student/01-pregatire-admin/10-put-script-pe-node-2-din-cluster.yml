@@ -1,0 +1,32 @@
+info:
+  name: "10. PUT script pe node-2 (din cluster) -> 409"
+  type: http
+  seq: 10
+
+http:
+  method: PUT
+  url: "{{api}}/computers/{{computer2Id}}/scripts/{{scriptId}}"
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // SP 1.2: pentru un calculator dintr-un cluster, scripturile se schimba doar la nivelul
+        // clusterului; o cerere pentru un singur calculator primeste 409 Conflict.
+        test("409 Conflict: node-2 face parte din cluster", function () {
+          expect(res.getStatus(), JSON.stringify(res.getBody())).to.equal(409);
+        });
+        test("corp problem+json (RFC 9457)", function () {
+          expect(res.getHeader("content-type")).to.contain("application/problem+json");
+          expect(res.getBody().status).to.equal(409);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

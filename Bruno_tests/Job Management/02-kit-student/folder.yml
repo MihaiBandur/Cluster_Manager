@@ -6,7 +6,7 @@ info:
 request:
   variables:
     - name: api
-      value: http://localhost:8080/api/manager
+      value: https://localhost:8080/api/manager
     # Task-urile se citesc din Job Status Service (L3 2.2, SP 1.4); JMS trimite aici prin Location.
     - name: status
-      value: http://localhost:8081/api/status
+      value: https://localhost:8081/api/status

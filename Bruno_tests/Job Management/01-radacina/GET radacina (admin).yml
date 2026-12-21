@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: http://localhost:8080/api/manager
+  url: https://localhost:8080/api/manager
   auth:
     type: bearer
     token: "{{adminToken}}"

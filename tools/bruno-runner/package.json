@@ -1,0 +1,16 @@
+{
+  "name": "bruno-runner",
+  "private": true,
+  "description": "Ruleaza colectia Bruno_tests din linia de comanda: cererile gRPC aici, cele HTTP cu bru.",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "1.14.6",
+    "@grpc/proto-loader": "0.7.15",
+    "@usebruno/cli": "4.4.0",
+    "@usebruno/js": "0.56.0",
+    "dotenv": "16.6.1",
+    "js-yaml": "4.3.2"
+  }
+}

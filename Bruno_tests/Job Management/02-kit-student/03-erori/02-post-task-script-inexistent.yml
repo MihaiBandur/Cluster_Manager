@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{api}}/computers/{{computer1Id}}/scripts/000000000000000000000000/tasks"
+  url: "{{api}}/computers/{{computer1Id}}/scripts/ffffffffffffffffffffffff/tasks"
   auth:
     type: bearer
     token: "{{maintainerToken}}"

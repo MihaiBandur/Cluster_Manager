@@ -3,6 +3,7 @@ import auth_pb2
 import grpc
 import os
 import sys
+import grpc_web
 from concurrent import futures
 import db_connection
 import password_module as password_module
@@ -32,7 +33,7 @@ class AuthService(auth_pb2_grpc.AuthServicer):
         return payload
 
     def _require_admin(self, token, context):
-        payload = self._decode_token(token, context, grpc.StatusCode.PERMISSION_DENIED)
+        payload = self._decode_token(token, context, grpc.StatusCode.UNAUTHENTICATED)
         if payload["role"] != password_module.ROLE_ADMIN:
             context.abort(grpc.StatusCode.PERMISSION_DENIED, "Operatia este permisa doar administratorului.")
         return payload
@@ -74,8 +75,8 @@ class AuthService(auth_pb2_grpc.AuthServicer):
         rol=request.role
         if(len(username)) == 0:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "User-ul trebuie sa fie valid.")
-        if request.role not in (password_module.ROLE_ADMIN, password_module.ROLE_MAINTAINER):
-            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Alegeti un rol de maintainer sau de admin.")
+        if request.role != password_module.ROLE_MAINTAINER:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Se pot crea doar conturi cu rol de maintainer.")
         uid = uuid7()
         is_added = db_connection.insert_user_in_db(uid=uid, username=username, rol=rol)
         if is_added == False:
@@ -153,32 +154,38 @@ def ensure_initial_admin():
 
 def serve():
     logs.setup_logging()
-    server = grpc.server(
-        futures.ThreadPoolExecutor(max_workers=10)
-    )
     ensure_initial_admin()
+    
+    service = AuthService()
 
-    auth_pb2_grpc.add_AuthServicer_to_server(
-        AuthService(),
-        server=server
-    )
 
-    # Adresa pe care asculta serverul. Local ramane 127.0.0.1 (doar calculatorul tau); in Docker,
-    # docker-compose seteaza AUTH_ADDR=0.0.0.0:50051, ca serviciul Go sa-l poata apela din alt container.
     address = os.getenv("AUTH_ADDR", "127.0.0.1:50051")
+    server = grpc.server(
+        futures.ThreadPoolExecutor(
+            max_workers=10
+        )
+    )
+    auth_pb2_grpc.add_AuthServicer_to_server(service, server)
     server.add_insecure_port(address)
-
     server.start()
+    logger.info("Serverul gRPC a pornit pe %s", address)
 
-    print("Auth grpc server started")
-    print(f"Listening on {address}")
-    logger.info("Serverul a pornit pe %s", address)
+    
+    web_address = os.getenv("AUTH_WEB_ADDR", "127.0.0.1:8082")
+    origins = [o.strip() for o in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
+    print(f"gRPC pe {address}, gRPC-Web pe {web_address}, CORS pentru {origins}")
+    logger.info("Serverul gRPC-Web a pornit pe %s (CORS: %s)", web_address, origins)
 
     try:
-        server.wait_for_termination()
-    except  KeyboardInterrupt:
+        grpc_web.serve(service, web_address, origins,certfile=os.getenv("TLS_CERT_FILE"), keyfile=os.getenv("TLS_KEY_FILE"))
+    except KeyboardInterrupt:
+        pass
+    finally:
         server.stop(grace=2).wait()
         logger.info("Serverul a fost oprit")
+
+
+
 
 if __name__== "__main__":
     serve()

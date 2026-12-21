@@ -10,9 +10,9 @@ import (
 	"job-management-service/internal/model"
 )
 
-// prepareRun pregateste un scenariu de rulare: computer1 si computer3 sunt in cluster1 si au
-// instalat script1 (activ); computer1 are si script2 (inactiv). ana (maintainerToken) e
-// asignata pe computer1 si pe cluster1. computer2 nu e al ei.
+// prepareRun pregateste un scenariu de rulare: computer1 si computer3 sunt in cluster1 si au aceeasi
+// configuratie (SP 1.2): script1 (activ) si script2 (inactiv). computer2 are doar script1.
+// ana (maintainerToken) e asignata pe computer1 si pe cluster1. computer2 nu e al ei.
 func prepareRun(t *testing.T, router *gin.Engine) {
 	t.Helper()
 	for _, s := range []struct{ method, path, body string }{
@@ -26,6 +26,7 @@ func prepareRun(t *testing.T, router *gin.Engine) {
 		{http.MethodPut, computer1 + "/scripts/" + idOf(script2), ""},
 		{http.MethodPut, computer2 + "/scripts/" + idOf(script1), ""},
 		{http.MethodPut, computer3 + "/scripts/" + idOf(script1), ""},
+		{http.MethodPut, computer3 + "/scripts/" + idOf(script2), ""},
 		{http.MethodPut, cluster1 + "/computers/" + idOf(computer1), ""},
 		{http.MethodPut, cluster1 + "/computers/" + idOf(computer3), ""},
 	} {
@@ -100,7 +101,7 @@ func TestLaunchTask(t *testing.T) {
 	runSteps(t, router, []step{
 		{"adminul nu porneste task-uri", http.MethodPost, run, adminToken, "", http.StatusForbidden, ""},
 		{"script inactiv", http.MethodPost, computer1 + "/scripts/" + idOf(script2) + "/tasks", maintainerToken, "", http.StatusConflict, ""},
-		{"script neinstalat pe tot clusterul", http.MethodPost, cluster1 + "/scripts/" + idOf(script2) + "/tasks", maintainerToken, "", http.StatusConflict, ""},
+		{"script inactiv pe cluster", http.MethodPost, cluster1 + "/scripts/" + idOf(script2) + "/tasks", maintainerToken, "", http.StatusConflict, ""},
 		{"calculator neasignat", http.MethodPost, computer2 + "/scripts/" + idOf(script1) + "/tasks", maintainerToken, "", http.StatusForbidden, ""},
 		{"script inexistent", http.MethodPost, computer1 + "/scripts" + missingID + "/tasks", maintainerToken, "", http.StatusNotFound, ""},
 		// Citirea task-urilor s-a mutat in Job Status Service (L3 2.2, SP 1.4).
@@ -108,9 +109,12 @@ func TestLaunchTask(t *testing.T) {
 		{"GET /tasks/{id} nu mai exista in JMS", http.MethodGet, basePath + "/tasks/" + task.ID, adminToken, "", http.StatusNotFound, ""},
 	})
 
-	// Script neinstalat: il scoatem de pe calculator, apoi incercam sa-l rulam.
-	expectStatus(t, send(router, http.MethodDelete, computer1+"/scripts/"+idOf(script1), adminToken, ""), http.StatusNoContent)
+	// Script neinstalat: computer1 e in cluster1, deci scriptul se revoca doar de pe tot clusterul
+	// (SP 1.2); apoi nu mai poate fi rulat nici pe calculator, nici pe cluster.
+	expectStatus(t, send(router, http.MethodDelete, computer1+"/scripts/"+idOf(script1), adminToken, ""), http.StatusConflict)
+	expectStatus(t, send(router, http.MethodDelete, cluster1+"/scripts/"+idOf(script1), adminToken, ""), http.StatusNoContent)
 	expectStatus(t, send(router, http.MethodPost, run, maintainerToken, ""), http.StatusConflict)
+	expectStatus(t, send(router, http.MethodPost, cluster1+"/scripts/"+idOf(script1)+"/tasks", maintainerToken, ""), http.StatusConflict)
 
 	// Radacina trimite clientul la task-uri in Job Status Service (HATEOAS).
 	root := decode[taskBody](t, send(router, http.MethodGet, basePath, maintainerToken, ""))
@@ -161,6 +165,11 @@ func TestRunLinkForMaintainer(t *testing.T) {
 	cluster := decode[map[string]any](t, send(router, http.MethodGet, cluster1, maintainerToken, ""))
 	if cluster["_links"].(map[string]any)["run"] == nil {
 		t.Errorf("clusterul nu are link-ul run pentru maintainer: %v", cluster["_links"])
+	}
+	// Si pe scripturile clusterului: "run" porneste rularea pe tot clusterul.
+	clusterItem := getList(t, router, cluster1+"/scripts", maintainerToken).Items[0]["_links"].(map[string]any)
+	if run, _ := clusterItem["run"].(map[string]any); run == nil || run["href"] != cluster1+"/scripts/"+idOf(script1)+"/tasks" {
+		t.Errorf("run pe scripturile clusterului: %v", clusterItem)
 	}
 }
 

@@ -83,6 +83,7 @@ func clusterLinks(id bson.ObjectID, identity auth.Identity) httpx.Links {
 	links := itemLinks(clustersPath, id, identity)
 	self := links["self"].Href
 	links["computers"] = httpx.Link{Href: self + "/computers"}
+	links["scripts"] = httpx.Link{Href: self + "/scripts"} // configuratia comuna (SP 1.2)
 	if identity.IsAdmin() {
 		links["users"] = httpx.Link{Href: self + "/users"}
 	}

@@ -99,6 +99,11 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	api.GET("/clusters/:id/computers/:computerId", clusters.getComputer)
 	admin.PUT("/clusters/:id/computers/:computerId", clusters.addComputer)
 	admin.DELETE("/clusters/:id/computers/:computerId", clusters.removeComputer)
+	// Scripturile clusterului (SP 1.2): instalarea si revocarea se aplica tuturor calculatoarelor lui.
+	api.GET("/clusters/:id/scripts", clusters.listScripts)
+	api.GET("/clusters/:id/scripts/:scriptId", clusters.getScript)
+	admin.PUT("/clusters/:id/scripts/:scriptId", clusters.installScript)
+	admin.DELETE("/clusters/:id/scripts/:scriptId", clusters.uninstallScript)
 	// Maintainerii asignati (SP 1.3).
 	clusterUsers := clusterAssignments(svc)
 	admin.GET("/clusters/:id/users", clusterUsers.listUsers)

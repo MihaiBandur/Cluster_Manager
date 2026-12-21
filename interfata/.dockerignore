@@ -1,0 +1,10 @@
+# Ce nu intra in contextul de build:
+# - node_modules: contine binare compilate pentru macOS (de ex. bundler-ul lui Vite); in imagine,
+#   care e Linux, dependentele se instaleaza din nou cu "npm ci";
+# - dist: build-ul se face in imagine;
+# - .env*: configurari locale; adresele serviciilor pentru imagine se dau ca ARG.
+node_modules
+dist
+.env
+.env.*
+!.env.example

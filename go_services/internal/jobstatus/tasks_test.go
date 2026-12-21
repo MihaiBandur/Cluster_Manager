@@ -74,10 +74,10 @@ func newDBRouter(t *testing.T) (*gin.Engine, seeded) {
 	exitCode, finished := 0, time.Now().UTC().Truncate(time.Millisecond)
 	done, err := tasks.Create(ctx, model.Task{
 		IDUser: bob.ID, IDScript: bson.NewObjectID(), Date: finished, State: model.TaskFinished,
-		Status: "succeeded",
+		Status: "succeeded", Message: "1/1 computers succeeded",
 		Target: model.ManagedRef{Tip: model.TipCalculator, ID: bson.NewObjectID()},
 		Results: []model.TaskResult{{
-			IDComp: bson.NewObjectID(), IP: "10.89.0.11", Status: "succeeded",
+			IDComp: bson.NewObjectID(), IP: "10.89.0.11", Hostname: "node-1", Status: "succeeded",
 			ExitCode: &exitCode, Stdout: "ok\n", Finished: &finished,
 		}},
 	})
@@ -217,8 +217,12 @@ func TestGetTask(t *testing.T) {
 		t.Fatalf("results = %v, vrem un element", results)
 	}
 	result := results[0].(map[string]any)
-	if result["exit_code"] != 0.0 || result["stdout"] != "ok\n" || result["finished_at"] == nil {
+	if result["exit_code"] != 0.0 || result["stdout"] != "ok\n" || result["finished_at"] == nil ||
+		result["IP"] != "10.89.0.11" || result["hostname"] != "node-1" || result["output_truncated"] != false {
 		t.Errorf("rezultat = %v", result)
+	}
+	if task["message"] != "1/1 computers succeeded" {
+		t.Errorf("message = %v", task["message"])
 	}
 	links := task["_links"].(map[string]any)
 	if links["parent"].(map[string]any)["href"] != tasksPath {

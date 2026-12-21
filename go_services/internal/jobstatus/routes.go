@@ -34,16 +34,23 @@ type Task struct {
 	TaskSummary
 	IDScript string       `json:"id_script"`
 	Date     *time.Time   `json:"date,omitempty"`
+	Message  string       `json:"message,omitempty"` // scris de executor, ex. "2/2 computers succeeded"
 	Results  []TaskResult `json:"results"`
 }
 
+// TaskResult: rezultatul pe un calculator tinta (SP, Tabelul 6). IP, hostname si output_truncated
+// le scrie executorul din student-kit; le trimitem ca rezultatul sa se poata citi si dupa ce
+// calculatorul a fost sters din JMS.
 type TaskResult struct {
-	IDComp     string     `json:"id_comp"`
-	Status     string     `json:"status"`
-	ExitCode   *int       `json:"exit_code"`
-	Stdout     string     `json:"stdout"`
-	Stderr     string     `json:"stderr"`
-	FinishedAt *time.Time `json:"finished_at"`
+	IDComp          string     `json:"id_comp"`
+	IP              string     `json:"IP"`
+	Hostname        string     `json:"hostname,omitempty"`
+	Status          string     `json:"status"`
+	ExitCode        *int       `json:"exit_code"`
+	Stdout          string     `json:"stdout"`
+	Stderr          string     `json:"stderr"`
+	OutputTruncated bool       `json:"output_truncated"`
+	FinishedAt      *time.Time `json:"finished_at"`
 }
 
 var (
@@ -139,6 +146,7 @@ func newTask(task model.Task, userName string) Task {
 	representation := Task{
 		TaskSummary: newTaskSummary(task, userName),
 		IDScript:    task.IDScript.Hex(),
+		Message:     task.Message,
 		Results:     make([]TaskResult, 0, len(task.Results)),
 	}
 	if !task.Date.IsZero() {
@@ -146,12 +154,15 @@ func newTask(task model.Task, userName string) Task {
 	}
 	for _, r := range task.Results {
 		representation.Results = append(representation.Results, TaskResult{
-			IDComp:     r.IDComp.Hex(),
-			Status:     r.Status,
-			ExitCode:   r.ExitCode,
-			Stdout:     r.Stdout,
-			Stderr:     r.Stderr,
-			FinishedAt: r.Finished,
+			IDComp:          r.IDComp.Hex(),
+			IP:              r.IP,
+			Hostname:        r.Hostname,
+			Status:          r.Status,
+			ExitCode:        r.ExitCode,
+			Stdout:          r.Stdout,
+			Stderr:          r.Stderr,
+			OutputTruncated: r.OutputTruncated,
+			FinishedAt:      r.Finished,
 		})
 	}
 	return representation

@@ -7,13 +7,13 @@ grpc:
   url: grpc://127.0.0.1:50051
   method: /auth.Auth/Login
   methodType: unary
-  protoFilePath: ../auth_service/auth.proto
+  protoFilePath: ../a&a_service/auth.proto
   message:
     - title: message 1
       message: |-
         {
-          "username": "admin",
-          "password": "parola_admin"
+          "username": "{{process.env.ADMIN_USERNAME}}",
+          "password": "{{process.env.ADMIN_PASSWORD}}"
         }
   auth: inherit
 

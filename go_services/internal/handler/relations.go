@@ -9,6 +9,7 @@ import (
 	"job-management-service/internal/auth"
 	"job-management-service/internal/dto"
 	"job-management-service/internal/httpx"
+	"job-management-service/internal/model"
 )
 
 // Rutele de legatura (L3 2.1, saptamana 3; SP 1.3). Pentru fiecare legatura:
@@ -51,20 +52,54 @@ func (h *computerHandler) listScripts(c *gin.Context) {
 		abortError(c, err)
 		return
 	}
+	clusterHref, ok := h.clusterHref(c, id)
+	if !ok {
+		return
+	}
 
-	subPath := computerScriptsPath(c)
+	items := scriptItems(scripts, computerScriptsPath(c), verbose, identity, clusterHref != "")
+	body := httpx.NewCollection(items, page, total, c.Request.URL)
+	addSubCollectionLinks(body.Links, computersPath+"/"+id.Hex(), computerScriptsPath(c), "scriptId", identity)
+	if clusterHref != "" {
+		delete(body.Links, "add")
+		if identity.IsAdmin() {
+			body.Links["cluster"] = httpx.Link{Href: clusterHref}
+		}
+	}
+	c.JSON(http.StatusOK, body)
+}
+
+// clusterHref intoarce adresa clusterului din care face parte calculatorul ("" daca nu e in niciunul).
+// Scripturile unui calculator din cluster se schimba doar prin cluster (SP 1.2), asa ca adminul nu
+// primeste aici actiunile add/delete (ar da 409), ci link-ul "cluster", unde le gaseste (HATEOAS).
+func (h *computerHandler) clusterHref(c *gin.Context, computerID bson.ObjectID) (string, bool) {
+	cluster, inCluster, err := h.svc.ClusterOfComputer(c.Request.Context(), computerID)
+	if err != nil {
+		abortError(c, err)
+		return "", false
+	}
+	if !inCluster {
+		return "", true
+	}
+	return clustersPath + "/" + cluster.ID.Hex(), true
+}
+
+// scriptItems: elementele unei liste de scripturi instalate (pe un calculator sau pe un cluster).
+// Fara verbose, fiecare script apare doar cu id-ul si link-urile. locked: fara actiunea delete.
+func scriptItems(scripts []model.Script, subPath string, verbose bool, identity auth.Identity, locked bool) []any {
 	items := make([]any, 0, len(scripts))
 	for _, script := range scripts {
 		links := installedScriptLinks(subPath, script.ID, identity)
+		if locked {
+			delete(links, "delete")
+		}
 		if verbose {
 			items = append(items, dto.NewScript(script, links))
 		} else {
 			items = append(items, dto.Ref{ID: script.ID.Hex(), Links: links})
 		}
 	}
-	body := httpx.NewCollection(items, page, total, c.Request.URL)
-	addSubCollectionLinks(body.Links, computersPath+"/"+id.Hex(), subPath, "scriptId", identity)
-	c.JSON(http.StatusOK, body)
+	return items
 }
 
 func (h *computerHandler) getScript(c *gin.Context) {
@@ -82,7 +117,15 @@ func (h *computerHandler) getScript(c *gin.Context) {
 		abortError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, dto.NewScript(script, installedScriptLinks(computerScriptsPath(c), scriptID, identity)))
+	clusterHref, ok := h.clusterHref(c, id)
+	if !ok {
+		return
+	}
+	links := installedScriptLinks(computerScriptsPath(c), scriptID, identity)
+	if clusterHref != "" {
+		delete(links, "delete")
+	}
+	c.JSON(http.StatusOK, dto.NewScript(script, links))
 }
 
 // installedScriptLinks: link-urile unui script instalat pe un calculator. Maintainerul primeste
@@ -141,6 +184,106 @@ func (h *computerHandler) uninstallScript(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+// ---------- scripturile unui cluster: /clusters/:id/scripts ----------
+// Configuratia comuna a calculatoarelor din cluster (SP 1.2). PUT si DELETE se aplica tuturor
+// calculatoarelor lui, intr-o tranzactie; maintainerul primeste "run" pentru lansarea pe cluster.
+
+func clusterScriptsPath(c *gin.Context) string {
+	return clustersPath + "/" + c.Param("id") + "/scripts"
+}
+
+// listScripts: GET /clusters/:id/scripts[?isActive=true|false][&verbose], ca la calculatoare.
+func (h *clusterHandler) listScripts(c *gin.Context) {
+	id, ok := httpx.ParseID(c, "id")
+	if !ok {
+		return
+	}
+	isActive, ok := httpx.QueryBool(c, "isActive")
+	if !ok {
+		return
+	}
+	verbose, ok := httpx.QueryFlag(c, "verbose")
+	if !ok {
+		return
+	}
+	page, ok := httpx.ParsePage(c)
+	if !ok {
+		return
+	}
+	identity := auth.FromContext(c)
+	scripts, total, err := h.svc.ClusterScripts(c.Request.Context(), identity, id, isActive, page.Offset(), page.Size)
+	if err != nil {
+		abortError(c, err)
+		return
+	}
+	body := httpx.NewCollection(scriptItems(scripts, clusterScriptsPath(c), verbose, identity, false), page, total, c.Request.URL)
+	addSubCollectionLinks(body.Links, clustersPath+"/"+id.Hex(), clusterScriptsPath(c), "scriptId", identity)
+	c.JSON(http.StatusOK, body)
+}
+
+func (h *clusterHandler) getScript(c *gin.Context) {
+	id, ok := httpx.ParseID(c, "id")
+	if !ok {
+		return
+	}
+	scriptID, ok := httpx.ParseID(c, "scriptId")
+	if !ok {
+		return
+	}
+	identity := auth.FromContext(c)
+	script, err := h.svc.ClusterScript(c.Request.Context(), identity, id, scriptID)
+	if err != nil {
+		abortError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, dto.NewScript(script, installedScriptLinks(clusterScriptsPath(c), scriptID, identity)))
+}
+
+// installScript: PUT /clusters/:id/scripts/:scriptId -> 201 sau 204; 409 daca clusterul e gol.
+func (h *clusterHandler) installScript(c *gin.Context) {
+	id, ok := httpx.ParseID(c, "id")
+	if !ok {
+		return
+	}
+	scriptID, ok := httpx.ParseID(c, "scriptId")
+	if !ok {
+		return
+	}
+	created, err := h.svc.InstallScriptOnCluster(c.Request.Context(), id, scriptID)
+	if err != nil {
+		abortError(c, err)
+		return
+	}
+	if !created {
+		c.Status(http.StatusNoContent)
+		return
+	}
+	identity := auth.FromContext(c)
+	script, err := h.svc.ClusterScript(c.Request.Context(), identity, id, scriptID)
+	if err != nil {
+		abortError(c, err)
+		return
+	}
+	c.JSON(http.StatusCreated, dto.NewScript(script, relationLinks(clusterScriptsPath(c), scriptID, "script", scriptsPath, identity)))
+}
+
+// uninstallScript: DELETE /clusters/:id/scripts/:scriptId -> 204 (revocare de pe tot clusterul).
+func (h *clusterHandler) uninstallScript(c *gin.Context) {
+	id, ok := httpx.ParseID(c, "id")
+	if !ok {
+		return
+	}
+	scriptID, ok := httpx.ParseID(c, "scriptId")
+	if !ok {
+		return
+	}
+	if err := h.svc.UninstallScriptFromCluster(c.Request.Context(), id, scriptID); err != nil {
+		abortError(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
 // ---------- calculatoarele unui cluster: /clusters/:id/computers ----------
 
 func clusterComputersPath(c *gin.Context) string {
@@ -192,7 +335,7 @@ func (h *clusterHandler) getComputer(c *gin.Context) {
 }
 
 // addComputer: PUT /clusters/:id/computers/:computerId (SP 1.3: "adauga un calculator in cluster").
-// 409 daca acel calculator e deja in alt cluster.
+// 409 daca acel calculator e deja in alt cluster sau are alte scripturi decat cele din cluster (SP 1.2).
 func (h *clusterHandler) addComputer(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {

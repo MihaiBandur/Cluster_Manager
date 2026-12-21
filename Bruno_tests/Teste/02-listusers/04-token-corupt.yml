@@ -1,5 +1,5 @@
 info:
-  name: "Token corupt -> PERMISSION_DENIED"
+  name: "Token corupt -> UNAUTHENTICATED"
   type: grpc
   seq: 4
 
@@ -7,7 +7,7 @@ grpc:
   url: grpc://127.0.0.1:50051
   method: /auth.Auth/ListUsers
   methodType: unary
-  protoFilePath: ../auth_service/auth.proto
+  protoFilePath: ../a&a_service/auth.proto
   message:
     - title: message 1
       message: |-
@@ -20,6 +20,6 @@ runtime:
   scripts:
     - type: grpc:after-call-end
       code: |-
-        test("Status PERMISSION_DENIED (7)", function () {
-          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(7);
+        test("Status UNAUTHENTICATED (16)", function () {
+          expect(bru.grpc.response.statusCode, "Mesajul serverului: " + bru.grpc.response.statusText).to.equal(16);
         });

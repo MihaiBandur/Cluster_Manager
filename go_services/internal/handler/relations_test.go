@@ -141,6 +141,75 @@ func TestClusterComputers(t *testing.T) {
 	}
 }
 
+// Regulile pentru clustere (SP 1.2): aceeasi configuratie pe toate calculatoarele din cluster.
+func TestClusterScripts(t *testing.T) {
+	router := newTestRouter(t)
+	scripts := cluster1 + "/scripts"
+	runSteps(t, router, []step{
+		{"script activ", http.MethodPut, script1, adminToken, activeScript, http.StatusCreated, ""},
+		{"script inactiv", http.MethodPut, script2, adminToken, inactiveScript, http.StatusCreated, ""},
+		{"calculator 1", http.MethodPut, computer1, adminToken, `{"IP":"10.0.0.1"}`, http.StatusCreated, ""},
+		{"calculator 2", http.MethodPut, computer2, adminToken, `{"IP":"10.0.0.2"}`, http.StatusCreated, ""},
+		{"cluster", http.MethodPut, cluster1, adminToken, `{"nume":"laborator"}`, http.StatusCreated, ""},
+		{"instalare pe un cluster gol", http.MethodPut, scripts + "/" + idOf(script1), adminToken, "", http.StatusConflict, ""},
+		{"script1 pe calculatorul 1", http.MethodPut, computer1 + "/scripts/" + idOf(script1), adminToken, "", http.StatusCreated, ""},
+		{"primul calculator aduce configuratia lui", http.MethodPut, cluster1 + "/computers/" + idOf(computer1), adminToken, "", http.StatusCreated, ""},
+		{"calculator cu alte scripturi", http.MethodPut, cluster1 + "/computers/" + idOf(computer2), adminToken, "", http.StatusConflict, ""},
+		{"calculatorul 2 primeste aceleasi scripturi", http.MethodPut, computer2 + "/scripts/" + idOf(script1), adminToken, "", http.StatusCreated, ""},
+		{"acum poate intra in cluster", http.MethodPut, cluster1 + "/computers/" + idOf(computer2), adminToken, "", http.StatusCreated, ""},
+		{"adaugare repetata (fara alte verificari)", http.MethodPut, cluster1 + "/computers/" + idOf(computer2), adminToken, "", http.StatusNoContent, ""},
+		{"instalare pe un calculator din cluster", http.MethodPut, computer1 + "/scripts/" + idOf(script2), adminToken, "", http.StatusConflict, ""},
+		{"revocare de pe un calculator din cluster", http.MethodDelete, computer1 + "/scripts/" + idOf(script1), adminToken, "", http.StatusConflict, ""},
+		{"instalare pe cluster", http.MethodPut, scripts + "/" + idOf(script2), adminToken, "", http.StatusCreated, ""},
+		{"instalare repetata pe cluster", http.MethodPut, scripts + "/" + idOf(script2), adminToken, "", http.StatusNoContent, ""},
+		{"script inexistent", http.MethodPut, scripts + missingID, adminToken, "", http.StatusNotFound, ""},
+		{"cluster inexistent", http.MethodPut, clustersPath + missingID + "/scripts/" + idOf(script1), adminToken, "", http.StatusNotFound, ""},
+		{"maintainerul nu instaleaza", http.MethodPut, scripts + "/" + idOf(script1), maintainerToken, "", http.StatusForbidden, ""},
+		{"un script al clusterului", http.MethodGet, scripts + "/" + idOf(script2), adminToken, "", http.StatusOK, ""},
+	})
+
+	// Instalarea pe cluster a scris script2 in id_script la ambele calculatoare.
+	for _, computer := range []string{computer1, computer2} {
+		if ids := getIDs(t, router, computer, "id_script"); len(ids) != 2 {
+			t.Errorf("id_script pe %s = %v", computer, ids)
+		}
+	}
+	list := getList(t, router, scripts+"?verbose", adminToken)
+	if list.TotalItems != 2 || list.Links["parent"]["href"] != cluster1 || list.Links["add"]["templated"] != true {
+		t.Errorf("scripturile clusterului: %+v", list)
+	}
+	if list := getList(t, router, scripts+"?isActive=false&verbose", adminToken); list.TotalItems != 1 || list.Items[0]["name"] != "inactiv" {
+		t.Errorf("isActive=false pe cluster: %+v", list.Items)
+	}
+	cluster := decode[map[string]any](t, send(router, http.MethodGet, cluster1, adminToken, ""))
+	if cluster["_links"].(map[string]any)["scripts"] == nil {
+		t.Errorf("clusterul nu are link-ul scripts: %v", cluster["_links"])
+	}
+
+	// Pe un calculator din cluster, adminul nu primeste add/delete (ar da 409), ci link-ul catre cluster.
+	onComputer := getList(t, router, computer1+"/scripts", adminToken)
+	if onComputer.Links["add"] != nil || onComputer.Links["cluster"]["href"] != cluster1 ||
+		onComputer.Items[0]["_links"].(map[string]any)["delete"] != nil {
+		t.Errorf("scripturile unui calculator din cluster: %+v", onComputer)
+	}
+
+	// Revocarea de pe cluster scoate scriptul de pe toate calculatoarele.
+	expectStatus(t, send(router, http.MethodDelete, scripts+"/"+idOf(script2), adminToken, ""), http.StatusNoContent)
+	expectStatus(t, send(router, http.MethodDelete, scripts+"/"+idOf(script2), adminToken, ""), http.StatusNotFound)
+	for _, computer := range []string{computer1, computer2} {
+		if ids := getIDs(t, router, computer, "id_script"); !slices.Equal(ids, []string{idOf(script1)}) {
+			t.Errorf("dupa revocare, id_script pe %s = %v", computer, ids)
+		}
+	}
+
+	// Scos din cluster, calculatorul isi gestioneaza din nou singur scripturile.
+	expectStatus(t, send(router, http.MethodDelete, cluster1+"/computers/"+idOf(computer2), adminToken, ""), http.StatusNoContent)
+	expectStatus(t, send(router, http.MethodDelete, computer2+"/scripts/"+idOf(script1), adminToken, ""), http.StatusNoContent)
+	if list := getList(t, router, computer2+"/scripts", adminToken); list.Links["add"] == nil || list.Links["cluster"] != nil {
+		t.Errorf("scripturile calculatorului scos din cluster: %+v", list.Links)
+	}
+}
+
 func TestAssignments(t *testing.T) {
 	router := newTestRouter(t)
 	expectStatus(t, send(router, http.MethodPut, computer1, adminToken, `{"IP":"10.0.0.1"}`), http.StatusCreated)

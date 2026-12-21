@@ -11,6 +11,7 @@ import (
 )
 
 // InstallScript instaleaza scriptul pe calculator (SP 1.3). created e false daca era deja instalat.
+// 409 daca acel calculator e intr-un cluster: acolo scripturile se schimba doar la nivelul clusterului.
 func (s *Service) InstallScript(ctx context.Context, computerID, scriptID bson.ObjectID) (created bool, err error) {
 	err = s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		if _, err := s.computers.Get(ctx, computerID); err != nil {
@@ -20,15 +21,21 @@ func (s *Service) InstallScript(ctx context.Context, computerID, scriptID bson.O
 		if _, err := s.scripts.Get(ctx, scriptID); err != nil {
 			return notFoundAs(err, "Scriptul cerut nu exista.")
 		}
+		if err := s.requireNoCluster(ctx, computerID); err != nil {
+			return err
+		}
 		created, err = s.computers.AddScript(ctx, computerID, scriptID)
 		return err
 	})
 	return created, err
 }
 
-// UninstallScript revoca scriptul de pe calculator (SP 1.3).
+// UninstallScript revoca scriptul de pe calculator (SP 1.3); 409 daca acel calculator e intr-un cluster.
 func (s *Service) UninstallScript(ctx context.Context, computerID, scriptID bson.ObjectID) error {
 	return s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		if err := s.requireNoCluster(ctx, computerID); err != nil {
+			return err
+		}
 		removed, err := s.computers.RemoveScript(ctx, computerID, scriptID)
 		if err != nil {
 			return notFoundAs(err, "Calculatorul cerut nu exista.")
@@ -51,17 +58,22 @@ func (s *Service) ComputerScripts(ctx context.Context, identity auth.Identity, c
 	if err != nil {
 		return nil, 0, err
 	}
-	if isActive != nil {
-		filtered := make([]model.Script, 0, len(scripts))
-		for _, script := range scripts {
-			if script.IsActive == *isActive {
-				filtered = append(filtered, script)
-			}
-		}
-		scripts = filtered
-	}
-	page, total := paginate(scripts, offset, limit)
+	page, total := paginate(filterActive(scripts, isActive), offset, limit)
 	return page, total, nil
+}
+
+// filterActive pastreaza doar scripturile cu is_active cerut (?isActive=true|false); nil = toate.
+func filterActive(scripts []model.Script, isActive *bool) []model.Script {
+	if isActive == nil {
+		return scripts
+	}
+	filtered := make([]model.Script, 0, len(scripts))
+	for _, script := range scripts {
+		if script.IsActive == *isActive {
+			filtered = append(filtered, script)
+		}
+	}
+	return filtered
 }
 
 // ComputerScript: un singur script instalat pe calculator; 404 daca nu e instalat.

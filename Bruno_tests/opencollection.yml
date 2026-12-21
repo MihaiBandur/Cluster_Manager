@@ -6,7 +6,7 @@ config:
   protobuf:
     protoFiles:
       - type: file
-        path: ../auth_service/auth.proto
+        path: ../a&a_service/auth.proto
   proxy:
     inherit: true
     config:

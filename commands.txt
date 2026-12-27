@@ -1,0 +1,25 @@
+Docker commands
+1. docker-compose up -d --build  -> sa dam build prima data daca totul merge bine fara probleme 
+2. docker-compose stop -> doar opreste containerele fara sa le stearga si fara sa atinga datele 
+3. docker-compose up -d <nume_serviciu> -> porneste doar serviciul de care ai nevoie nimic mai mult 
+4. docker-compose config --quiet -> Verifică și generează configurația
+
+mongo commands
+show collections                  
+db.tasks.find()                   
+db.tasks.find().limit(5)          
+db.tasks.countDocuments()         
+db.computers.findOne()            
+db.getCollectionInfos({ name: "tasks" })   
+
+
+grpc commands
+python -> .venv/bin/python -m grpc_tools.protoc -I. --python_out=. --pyi_out=. --grpc_python_out=. auth.proto
+
+golang -> PATH="$PATH:$(go env GOPATH)/bin" go generate .
+
+react -> npm run generate
+
+
+MariaDB
+docker-compose exec mariadb sh -c 'mariadb -u"$MARIADB_USER" -p"$MARIADB_PASSWORD" "$MARIADB_DATABASE"'

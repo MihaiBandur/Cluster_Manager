@@ -1,5 +1,4 @@
 # Job Management Service + executorul SSH din student-kit, in acelasi container.
-# Se construieste din radacina proiectului (vezi docker-compose.yml: context ".").
 
 # Etapa 1: compilarea serviciului Go (imagine mare, folosita doar la build).
 FROM golang:1.27.3-alpine AS build

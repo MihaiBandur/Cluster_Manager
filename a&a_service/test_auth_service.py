@@ -73,7 +73,7 @@ def make_user(state, password="parola_test", rol=2):
     if state in ("active", "deactivated"):
         db_connection.activate_user_in_db(username=username, password=password)
     if state == "deactivated":
-        db_connection.set_active_in_db(username=username, is_active=False)
+        db_connection.deactivate_user_in_db(username=username)
     return username
 
 
@@ -194,21 +194,21 @@ class TestListUsers(GrpcTestCase):
         self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, self.list_users, maintainer_token())
 
     def test_token_gol(self):
-        self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, self.list_users, "")
+        self.assertGrpcError(grpc.StatusCode.UNAUTHENTICATED, self.list_users, "")
 
     def test_token_corupt_ajunge_in_blacklist(self):
         token = "abc.def.ghi"
-        self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, self.list_users, token)
+        self.assertGrpcError(grpc.StatusCode.UNAUTHENTICATED, self.list_users, token)
         self.assertBlacklisted(token)
 
     def test_token_alterat_ajunge_in_blacklist(self):
         token = tampered_token()
-        self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, self.list_users, token)
+        self.assertGrpcError(grpc.StatusCode.UNAUTHENTICATED, self.list_users, token)
         self.assertBlacklisted(token)
 
     def test_token_expirat_ajunge_in_blacklist(self):
         token = expired_token()
-        self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, self.list_users, token)
+        self.assertGrpcError(grpc.StatusCode.UNAUTHENTICATED, self.list_users, token)
         self.assertBlacklisted(token)
 
 
@@ -250,7 +250,7 @@ class TestAddAccount(GrpcTestCase):
 
     def test_token_invalid_ajunge_in_blacklist(self):
         token = "q.w.e"
-        self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, self.add, token, new_username())
+        self.assertGrpcError(grpc.StatusCode.UNAUTHENTICATED, self.add, token, new_username())
         self.assertBlacklisted(token)
 
 
@@ -289,7 +289,7 @@ class TestDeactivateAccount(GrpcTestCase):
 
     def test_token_invalid_ajunge_in_blacklist(self):
         token = expired_token()
-        self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, self.deactivate, token, make_user("active"))
+        self.assertGrpcError(grpc.StatusCode.UNAUTHENTICATED, self.deactivate, token, make_user("active"))
         self.assertBlacklisted(token)
 
 
@@ -310,7 +310,7 @@ class TestActivateAccount(GrpcTestCase):
         self.assertTrue(user["is_active"])
         self.assertIsInstance(user["password"], str)
         self.assertNotEqual(user["password"], "parola_noua", "Parola nu trebuie stocata in clar")
-        self.assertTrue(bcrypt.checkpw(b"parola_noua", user["password"].encode()))
+        self.assertTrue(auth_service.password_module.verify_password("parola_noua", user["password"]))
         # dupa activare se poate loga
         self.assertTrue(login(username, "parola_noua"))
 
@@ -322,7 +322,7 @@ class TestActivateAccount(GrpcTestCase):
         self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, self.activate, username, "noua")
         user = db_connection.find_user_in_db(username)
         self.assertFalse(user["is_active"])
-        self.assertTrue(bcrypt.checkpw(b"veche", user["password"].encode()), "Parola veche a fost suprascrisa")
+        self.assertTrue(auth_service.password_module.verify_password("veche", user["password"]), "Parola veche a fost suprascrisa")
 
     def test_user_inexistent(self):
         self.assertGrpcError(grpc.StatusCode.NOT_FOUND, self.activate, TEST_PREFIX + "nu_exista", "x")
@@ -379,7 +379,7 @@ class TestDestroyToken(GrpcTestCase):
         self.assertBlacklisted(token)
         self.assertGrpcError(grpc.StatusCode.UNAUTHENTICATED, _stub.ValidateToken,
                              auth_pb2.ValidateTokenRequest(token=token))
-        self.assertGrpcError(grpc.StatusCode.PERMISSION_DENIED, _stub.ListUsers,
+        self.assertGrpcError(grpc.StatusCode.UNAUTHENTICATED, _stub.ListUsers,
                              auth_pb2.ListUsersRequest(token=token))
 
     def test_distrugere_de_doua_ori(self):

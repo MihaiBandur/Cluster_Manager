@@ -1,4 +1,5 @@
-# Ce NU se copiaza in imagine.
+#Fisier folosit pentru a ignora fisierele de care
+#nu avem nevoie in construirea imaginiii.
 __pycache__/
 *.pyc
 logs/

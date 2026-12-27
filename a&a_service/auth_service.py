@@ -73,7 +73,9 @@ class AuthService(auth_pb2_grpc.AuthServicer):
         payload = self._require_admin(token=request.token, context=context)
         username = request.username
         rol=request.role
-        if(len(username)) == 0:
+        if rol == password_module.ROLE_ADMIN:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Doar un singur administrator este permis.")
+        if(len(username)) == 0 or len(username) > 255:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "User-ul trebuie sa fie valid.")
         if request.role != password_module.ROLE_MAINTAINER:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Se pot crea doar conturi cu rol de maintainer.")
@@ -91,7 +93,7 @@ class AuthService(auth_pb2_grpc.AuthServicer):
     def ActivateAccount(self, request, context):
         username = request.username
         password = request.password
-        if len(username) == 0  or len(password) == 0:
+        if (len(username) == 0 or len(username) > 255) or len(password) == 0:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Introduceti un camp valid pentru username sau pentru parola")
         user_to_activate = db_connection.find_user_in_db(username=username)
         if user_to_activate is None:
@@ -111,14 +113,14 @@ class AuthService(auth_pb2_grpc.AuthServicer):
         token_admin = request.token 
         username = request.username
         payload = self._require_admin(token=token_admin, context=context)
-        if len(username) == 0:
+        if len(username) == 0 or len(username) > 255:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "User-ul trebuie sa fie valid.")
         user_to_inactivate = db_connection.find_user_in_db(username=username)
         if user_to_inactivate is None:
             context.abort(grpc.StatusCode.NOT_FOUND, "Nu exista acest user in baza de date")
         if str(user_to_inactivate["uid"]) == payload["sub"]:
             context.abort(grpc.StatusCode.FAILED_PRECONDITION, "Nu va puteti dezactiva propriul cont.")
-        succeded = db_connection.set_active_in_db(username=username, is_active=False)
+        succeded = db_connection.deactivate_user_in_db(username=username)
         if succeded == False:
             context.abort(grpc.StatusCode.NOT_FOUND, "Nu exista acest user in baza de date")
         logger.info("Cont dezactivat: %s de adminul %s", username, payload["sub"])

@@ -87,11 +87,12 @@ def insert_user_in_db(uid: uuid.UUID, username: str, rol: int) -> bool:
             return True
 
 
-def set_active_in_db(username: str, is_active: bool) -> bool:
+def deactivate_user_in_db(username: str) -> bool:
     with get_connection() as connection:
         with connection.cursor() as cursor:
-            sql = "UPDATE `users` SET `is_active` = %s WHERE `username` = %s"
-            return cursor.execute(sql, (is_active, username)) == 1
+            sql = ("UPDATE `users` SET `is_active` = FALSE, `password` = COALESCE(`password`, '!') "
+"WHERE `username` = %s")
+            return cursor.execute(sql, (username,)) == 1
 
 
 def activate_user_in_db(username: str, password: str) -> bool:

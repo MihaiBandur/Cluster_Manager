@@ -23,8 +23,7 @@ services:
     volumes:
       - mariadb_data:/var/lib/mysql
       - ./db/mariadb-init:/docker-entrypoint-initdb.d:ro
-    # "Sanatos" = accepta conexiuni si InnoDB e pornit (scriptul healthcheck.sh e in imagine).
-    # Serviciul de auth porneste abia dupa aceea (depends_on).
+
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -52,6 +51,7 @@ services:
       - mongodb_data:/data/db
       - mongodb_config:/data/configdb
     networks: [jobs-db]
+    restart: unless-stopped
   mongodb-test:
     image: mongodb/mongodb-atlas-local:8.0.34
     profiles: ["test"]
@@ -97,6 +97,8 @@ services:
       - "127.0.0.1:50051:50051" # pentru cererile gRPC din Bruno, de pe calculatorul tau
       - "127.0.0.1:8082:8082"
     secrets: [tls_cert, tls_key]
+    volumes:
+      - auth_logs:/app/logs
     depends_on:
       mariadb:
         condition: service_healthy
@@ -236,6 +238,7 @@ volumes:
   mariadb_data:
   mongodb_data:
   mongodb_config:
+  auth_logs:
   # Fisierele scripturilor, de unde executorul le copiaza pe masini (SP 1.3).
   scripts:
   # Cheia SSH a executorului si cheile publice ale masinilor (student-kit).

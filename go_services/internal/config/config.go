@@ -90,6 +90,17 @@ func LoadMongoConfig() MongoConfig {
 		Addr:     GetEnv("MONGO_ADDR", "127.0.0.1:27017"),
 		Database: os.Getenv("MONGO_DB_NAME"),
 		Username: os.Getenv("MONGO_APP_USERNAME"),
-		Password: os.Getenv("MONGO_APP_PASSWORD"),
+		Password: readSecret("MONGO_APP_PASSWORD"),
 	}
+}
+
+func readSecret(key string) string {
+	if path := os.Getenv(key + "_FILE"); path != "" {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return ""
+		}
+		return strings.TrimRight(string(data), "\n")
+	}
+	return os.Getenv(key)
 }

@@ -5,13 +5,14 @@ import pymysql
 from pymysql.constants import CLIENT, ER
 from dotenv import load_dotenv
 import password_module as password_module
+from config_secrets import read_secret
 load_dotenv()
 
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "127.0.0.1"),
     "port": int(os.getenv("DB_PORT", "3306")),
     "user": os.getenv("DB_USER", "python_user"),
-    "password": os.getenv("MARIADB_PASSWORD"),
+    "password": read_secret("MARIADB_PASSWORD"),
     "database": os.getenv("DB_NAME", "users"),
 }
 

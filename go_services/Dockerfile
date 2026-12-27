@@ -14,7 +14,7 @@ RUN go mod download
 COPY go_services/ .
 
 
-RUN CGO_ENABLED=0 go build -p 1 -tags nomsgpack -trimpath -ldflags="-s -w"/ -o /out/job-management-service .
+RUN CGO_ENABLED=0 go build -p 1 -tags nomsgpack -trimpath -ldflags="-s -w" -o /out/job-management-service .
 
 # Etapa  containerul REST din student-kit (rest-service/Dockerfile): executorul + serverul nostru.
 
@@ -38,7 +38,9 @@ ENV GIN_MODE=release \
 EXPOSE 8080
 
 
-ENTRYPOINT ["/opt/ssh-executor/run-with.sh"]
+COPY go_services/mongo-uri.sh /usr/local/bin/mongo-uri.sh
+RUN chmod 0755 /usr/local/bin/mongo-uri.sh
+ENTRYPOINT ["/usr/local/bin/mongo-uri.sh"]
 CMD ["/usr/local/bin/job-management-service"]
 
 #comanda de executie pentru programul serviciul nostru job-management

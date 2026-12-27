@@ -13,6 +13,7 @@ from logs import handle_errors, logger
 import jwt
 from google.protobuf import empty_pb2
 from uuid6 import uuid7
+from config_secrets import read_secret
 
 
 class AuthService(auth_pb2_grpc.AuthServicer):
@@ -141,7 +142,7 @@ class AuthService(auth_pb2_grpc.AuthServicer):
 
 def ensure_initial_admin():
     username = os.getenv("ADMIN_USERNAME")
-    password = os.getenv("ADMIN_PASSWORD")
+    password = read_secret("ADMIN_PASSWORD")
     if not username or not password:
         sys.exit("Lipsesc ADMIN_USERNAME sau ADMIN_PASSWORD din .env.")
     password_hash = password_module.generate_password(entered_password=password)

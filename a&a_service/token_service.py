@@ -5,11 +5,12 @@ from uuid6 import uuid7
 import os
 import sys
 from dotenv import load_dotenv
+from config_secrets import read_secret
 
 blacklist = {}
 
 load_dotenv()
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = read_secret("SECRET_KEY")
 if SECRET_KEY is None:
     sys.exit("Cheie pentru semnarea token JWT nu exista.")
 algorithm = "HS256"

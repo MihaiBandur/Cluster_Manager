@@ -1,24 +1,35 @@
-# Job Management Service + executorul SSH din student-kit, in acelasi container.
+#Serviciul Job-Management laboraotor
 
-# Etapa 1: compilarea serviciului Go (imagine mare, folosita doar la build).
+#imagina pentru build programului go
 FROM golang:1.27.3-alpine AS build
-WORKDIR /src
-# Dependintele intai: Docker refoloseste acest strat cat timp go.mod si go.sum nu se schimba.
-COPY go_services/go.mod go_services/go.sum ./
-RUN go mod download
-COPY go_services/ .
-# CGO_ENABLED=0: executabil static. -p 1: compileaza un pachet o data; altfel, pe o masina
-# virtuala cu putina memorie (Colima are implicit 2 GB), compilatorul poate fi oprit de sistem.
-RUN CGO_ENABLED=0 go build -p 1 -tags nomsgpack -trimpath -ldflags="-s -w" -o /out/job-management-service .
 
-# Etapa 2: containerul REST din student-kit (rest-service/Dockerfile): executorul + serverul nostru.
+WORKDIR /src
+
+
+
+COPY go_services/go.mod go_services/go.sum ./
+
+RUN go mod download
+
+COPY go_services/ .
+
+
+RUN CGO_ENABLED=0 go build -p 1 -tags nomsgpack -trimpath -ldflags="-s -w"/ -o /out/job-management-service .
+
+# Etapa  containerul REST din student-kit (rest-service/Dockerfile): executorul + serverul nostru.
+
+#pregatim executorul nostru python 
 FROM python:3.12-slim
-# Executorul SSH, exact ca in kit (nu se modifica).
+
+
 RUN python3 -m venv /opt/ssh-executor/venv && \
     /opt/ssh-executor/venv/bin/pip install --no-cache-dir asyncssh==2.21.0 pymongo==4.15.1
+
 COPY student-kit/rest-service/ssh-executor/ /opt/ssh-executor/
+
 RUN chmod 0755 /opt/ssh-executor/run-with.sh
 
+#Etapa de executie e programului nostru go job-management
 COPY --from=build /out/job-management-service /usr/local/bin/job-management-service
 
 ENV GIN_MODE=release \
@@ -26,7 +37,9 @@ ENV GIN_MODE=release \
     SCRIPTS_DIR=/var/lib/lab-manager/scripts
 EXPOSE 8080
 
-# Ruleaza ca root, cum cere kit-ul: cheia SSH a executorului e citibila doar de root.
-# run-with.sh porneste executorul si serverul nostru (CMD) si le opreste impreuna.
+
 ENTRYPOINT ["/opt/ssh-executor/run-with.sh"]
 CMD ["/usr/local/bin/job-management-service"]
+
+#comanda de executie pentru programul serviciul nostru job-management
+#./usr/local/bin/job-management-service "/opt/ssh-executor/run-with.sh"

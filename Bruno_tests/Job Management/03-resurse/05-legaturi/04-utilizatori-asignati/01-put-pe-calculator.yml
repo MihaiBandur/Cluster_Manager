@@ -1,0 +1,17 @@
+info:
+  name: "01. PUT maintainer pe calculator"
+  type: http
+  seq: 1
+
+http:
+  method: PUT
+  url: "{{api}}/computers/{{testComputerId}}/users/{{testUserId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("201 Created: legatura e noua", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

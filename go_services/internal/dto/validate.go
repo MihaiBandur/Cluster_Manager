@@ -9,24 +9,29 @@ import (
 	"job-management-service/internal/httpx"
 )
 
+// verifica daca un field are o valoare in el
 func requireText(v *httpx.Validation, field string, value *string) {
 	switch {
 	case value == nil:
 		v.Missing(field)
 	case strings.TrimSpace(*value) == "":
 		v.Invalid(field, "nu poate fi gol")
+
 	}
 }
 
+// verificam daca calea primita este o cale abosulta simplifcata
 func requireAbsolutePath(v *httpx.Validation, field string, value *string) {
 	switch {
 	case value == nil:
 		v.Missing(field)
-	case !path.IsAbs(*value) || path.Clean(*value) != *value:
-		v.Invalid(field, "trebuie sa fie o cale absoluta simplificata, ex. /opt/scripts/backup.sh")
+	case path.IsAbs(*value) == false || path.Clean(*value) != *value:
+		v.Invalid(field, "trebuie sa fie o cale abosuluta simplificata ")
 	}
+
 }
 
+// verifica daca este o adresa ip valida si o intoarce intr-o singira forma
 func canonicalIP(value string) (string, bool) {
 	addr, err := netip.ParseAddr(value)
 	if err != nil || addr.Zone() != "" {
@@ -38,13 +43,14 @@ func canonicalIP(value string) (string, bool) {
 
 var hostnameLabel = regexp.MustCompile(`^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$`)
 
-func isHostname(value string) bool {
-	if len(value) == 0 || len(value) > 253 {
+// verificam daca un hostname este valid
+func isHostname(hostname string) bool {
+	if len(hostname) == 0 || len(hostname) > 253 {
 		return false
 	}
 
-	for label := range strings.SplitSeq(value, ".") {
-		if !hostnameLabel.MatchString(label) {
+	for _, piece := range strings.Split(hostname, ".") {
+		if !hostnameLabel.MatchString(piece) {
 			return false
 		}
 	}

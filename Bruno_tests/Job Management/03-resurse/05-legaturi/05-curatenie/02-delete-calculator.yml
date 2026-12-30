@@ -1,0 +1,17 @@
+info:
+  name: "02. DELETE calculator"
+  type: http
+  seq: 2
+
+http:
+  method: DELETE
+  url: "{{api}}/computers/{{testComputerId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });

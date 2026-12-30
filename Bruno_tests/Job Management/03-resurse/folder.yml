@@ -1,0 +1,12 @@
+info:
+  name: "03 Resurse: GET, POST, PUT, DELETE"
+  type: folder
+  seq: 4
+
+request:
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+  variables:
+    - name: api
+      value: https://localhost:8080/api/manager

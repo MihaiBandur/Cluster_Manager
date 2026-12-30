@@ -1,0 +1,23 @@
+info:
+  name: "02. GET task-uri filtrate (L4 2.2)"
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{status}}/tasks?state=finished&target_type=computer"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+        test("Toate task-urile respecta filtrele", function () {
+          res.getBody().items.forEach((task) => {
+            expect(task.state).to.equal("finished");
+            expect(task.target.type).to.equal("computer");
+          });
+        });

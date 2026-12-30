@@ -1,0 +1,26 @@
+info:
+  name: "12. 422: IP cu valoare gresita"
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{api}}/computers"
+  body:
+    type: json
+    data: |-
+      {
+        "IP": "999.0.2.1"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("422 Unprocessable Content", function () {
+          expect(res.getStatus()).to.equal(422);
+        });
+        test("Eroarea arata campul IP", function () {
+          expect(res.getBody().errors[0].field).to.equal("IP");
+        });

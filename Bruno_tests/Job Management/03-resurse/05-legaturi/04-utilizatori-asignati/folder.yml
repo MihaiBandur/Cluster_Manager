@@ -1,0 +1,7 @@
+info:
+  name: "04 Utilizatori asignati"
+  type: folder
+  seq: 4
+
+request:
+  auth: inherit

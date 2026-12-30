@@ -10,11 +10,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// valorile default pentrub paginare
 const (
-	defaultPage         = 1
-	defaultItemsPerPage = 10
-	maxItemsPerPage     = 100
-	maxPage             = math.MaxInt32
+	defaultPage         = 1             //pagina de inceput
+	defaultItemsPerPage = 10            //numarul obisnuit de obiecte pe pagina
+	maxItemsPerPage     = 100           // numarul maxim obicete pe pagina
+	maxPage             = math.MaxInt32 //numarul maxim de pagini permise
 )
 
 type Page struct {
@@ -26,29 +27,32 @@ func (p Page) Offset() int {
 	return (p.Number - 1) * p.Size
 }
 
+// se parseaza url-ul primit astfel incat valorile depsre paginare  sa fie corecte
 func ParsePage(c *gin.Context) (Page, bool) {
 	var fields []FieldError
 	number := queryInt(c, "page", defaultPage, maxPage, &fields)
 	size := queryInt(c, "items_per_page", defaultItemsPerPage, maxItemsPerPage, &fields)
 	if len(fields) > 0 {
-		AbortWithFields(c, http.StatusBadRequest, "Parametrii de paginare sunt invalizi.", fields)
+		AbortWithFields(c, http.StatusBadRequest, "Parametri de paginare sunt invalizi", fields)
 		return Page{}, false
 	}
+
 	return Page{Number: number, Size: size}, true
+
 }
 
 func queryInt(c *gin.Context, name string, fallback, highest int, fields *[]FieldError) int {
 	raw, present := c.GetQuery(name)
-	if !present {
+	if present == false {
 		return fallback
 	}
 
 	value, err := strconv.Atoi(raw)
 	switch {
 	case err != nil:
-		*fields = append(*fields, FieldError{Field: name, Message: "trebuie sa fie un numar intreg"})
+		*fields = append(*fields, FieldError{Field: name, Message: "Trebuie sa fie un numar intreg."})
 	case value < 1:
-		*fields = append(*fields, FieldError{Field: name, Message: "trebuie sa fie cel putin 1"})
+		*fields = append(*fields, FieldError{Field: name, Message: "Trebuie sa fie cel putin 1."})
 	case value > highest:
 		*fields = append(*fields, FieldError{Field: name, Message: fmt.Sprintf("trebuie sa fie cel mult %d", highest)})
 	default:
@@ -61,6 +65,7 @@ func NewCollection[T any](items []T, page Page, totalItems int, requestURL *url.
 	if items == nil {
 		items = []T{}
 	}
+
 	return Collection[T]{
 		Items:        items,
 		Page:         page.Number,

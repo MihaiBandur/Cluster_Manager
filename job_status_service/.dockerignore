@@ -1,0 +1,6 @@
+# Contextul de build este chiar acest folder; nu trimitem la Docker ce nu intra in compilare.
+Dockerfile
+.dockerignore
+**/*_test.go
+**/*.test
+**/.DS_Store

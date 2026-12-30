@@ -1,0 +1,20 @@
+info:
+  name: "06. GET calculator sters (404)"
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{api}}/computers/{{testComputerId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404 Not Found", function () {
+          expect(res.getStatus()).to.equal(404);
+        });
+        test("Eroarea e application/problem+json (RFC 9457)", function () {
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+        });

@@ -1,0 +1,49 @@
+info:
+  name: "01. POST utilizator"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{api}}/users"
+  body:
+    type: json
+    data: |-
+      {
+        "id_user_grpc": "{{testUserUid}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // uid-ul trebuie sa existe in A&A (SP, Tabelul 2). Folosim contul adminului: exista mereu,
+        // iar uid-ul lui e in token, in campul "sub".
+        const payload = bru.getVar("adminToken").split(".")[1];
+        bru.setVar("testUserUid", JSON.parse(atob(payload)).sub);
+    - type: after-response
+      code: |-
+        // 201: utilizatorul e nou. 409: a ramas de la o rulare intrerupta, deci il cautam in lista.
+        // Un admin nu poate avea nimic asignat (SP 1.3), asa ca DELETE nu pierde nicio legatura.
+        if (res.getStatus() === 201) {
+          bru.setVar("testUserId", res.getBody().id);
+        } else if (res.getStatus() === 409) {
+          const list = await bru.sendRequest({
+            method: "GET",
+            url: bru.interpolate("{{api}}/users?items_per_page=100"),
+            headers: { Authorization: "Bearer " + bru.getVar("adminToken") }
+          });
+          const found = list.data.items.find((item) => item.id_user_grpc === bru.getVar("testUserUid"));
+          bru.setVar("testUserId", found ? found.id : "");
+        }
+    - type: tests
+      code: |-
+        test("201 Created (nou) sau 409 Conflict (exista deja)", function () {
+          expect(res.getStatus()).to.be.oneOf([201, 409]);
+        });
+        if (res.getStatus() === 201) {
+          test("Location e adresa utilizatorului nou", function () {
+            expect(res.getHeader("location")).to.equal("/api/manager/users/" + res.getBody().id);
+          });
+        }

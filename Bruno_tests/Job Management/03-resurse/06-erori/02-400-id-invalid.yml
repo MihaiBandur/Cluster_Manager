@@ -1,0 +1,20 @@
+info:
+  name: "02. 400: id invalid in adresa"
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{api}}/scripts/abc"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 Bad Request", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+        test("Eroarea arata parametrul id", function () {
+          expect(res.getBody().errors[0].field).to.equal("id");
+        });

@@ -1,6 +1,9 @@
+//Fiserul se ocupa cu decodarea unei cereri http.
+
 package httpx
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,7 +16,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-const maxBodyBytes = 1 << 20
+const maxBodyBytes = 1 << 20 //cat de mare este body-ul http este 2^20 bytes
 
 const notConformDetail = "Reprezentarea nu este conforma cu structura resursei."
 
@@ -24,33 +27,39 @@ type Validator interface {
 }
 
 type Validation struct {
-	missing []FieldError
-	invalid []FieldError
+	unsupported []FieldError
+	invalid     []FieldError
 }
 
 func (v *Validation) Missing(field string) {
-	v.NotConform(field, "campul este obligatoriu")
+	v.Invalid(field, "campul este obligatoriu")
 }
 
-// NotConform noteaza o parte a cererii care nu respecta structura resursei, cu un mesaj propriu
-// (ex. un fisier binar acolo unde se cere text): tot 415, ca un camp lipsa (L3 1.2).
-func (v *Validation) NotConform(field, message string) {
-	v.missing = append(v.missing, FieldError{Field: field, Message: message})
-}
-
+// Invalid noteaza o parte a cererii care nu respecta structura resursei, cu un mesaj propriu
 func (v *Validation) Invalid(field, message string) {
 	v.invalid = append(v.invalid, FieldError{Field: field, Message: message})
 }
 
+func (v *Validation) Unsupported(field, message string) {
+	v.unsupported = append(v.unsupported, FieldError{Field: field, Message: message})
+}
+
 func DecodeJSON(c *gin.Context, dst Validator) bool {
+	//se verifica  ca cererea sa fie in forma de json
 	if !isJSON(c.GetHeader("Content-Type")) {
 		c.Header("Accept", "application/json")
 		AbortWithProblem(c, http.StatusUnsupportedMediaType, "Corpul cererii trebuie trimis cu Content-Type: application/json.")
 		return false
 	}
 
-	body := http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
-	decoder := json.NewDecoder(body)
+	data, err := io.ReadAll(http.MaxBytesReader(
+		c.Writer, c.Request.Body, maxBodyBytes))
+	if err != nil {
+		abortDecodeError(c, err)
+		return false
+	}
+	c.Set(bodyKey, logBody(data))
+	decoder := json.NewDecoder(bytes.NewBuffer(data))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(dst); err != nil {
 		abortDecodeError(c, err)
@@ -65,24 +74,31 @@ func DecodeJSON(c *gin.Context, dst Validator) bool {
 	return CheckValid(c, dst)
 }
 
-// CheckValid ruleaza regulile DTO-ului si raspunde 415 sau 422 daca nu sunt respectate.
-// O folosesc atat corpurile JSON (DecodeJSON), cat si formularele multipart (upload).
+func logBody(data []byte) string {
+	var line bytes.Buffer
+	if err := json.Compact(&line, data); err != nil {
+		return fmt.Sprintf("%.1000q", data)
+	}
+	return fmt.Sprintf("%.1000s", line.String())
+
+}
+
+// Este o functie care verifica conform regulilor de tio DTO daca o cerere este corecta sau nu
 func CheckValid(c *gin.Context, dst Validator) bool {
 	var v Validation
 	dst.Validate(&v)
 	switch {
-	case len(v.missing) > 0:
-		AbortWithFields(c, http.StatusUnsupportedMediaType, notConformDetail, v.missing)
+	case len(v.unsupported) > 0:
+		AbortWithFields(c, http.StatusUnsupportedMediaType, "Tipul continutului trimis nu este acceptat.", v.unsupported)
 		return false
 	case len(v.invalid) > 0:
-		AbortWithFields(c, http.StatusUnprocessableEntity, "Unele campuri au valori care nu sunt admise.", v.invalid)
+		AbortWithFields(c, http.StatusUnprocessableEntity, "Unele campuri lipsesc sau au valori care nu sunt admise.", v.invalid)
 		return false
 	}
 	return true
 }
 
-// MediaType intoarce tipul corpului cererii, fara parametri si cu litere mici
-// (ex. "multipart/form-data" din "multipart/form-data; boundary=..."), sau "" daca lipseste.
+// mediaType intoarce tipul corpului cererii, fara parametri si cu litere mici
 func MediaType(c *gin.Context) string {
 	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
 	if err != nil {
@@ -114,14 +130,14 @@ func abortDecodeError(c *gin.Context, err error) {
 		AbortWithProblem(c, http.StatusRequestEntityTooLarge, fmt.Sprintf("Corpul cererii depaseste limita de %d octeti.", tooLargeErr.Limit))
 
 	case errors.As(err, &typeErr) && typeErr.Field == "":
-		AbortWithProblem(c, http.StatusUnsupportedMediaType, "Corpul cererii trebuie sa fie un obiect JSON.")
+		AbortWithProblem(c, http.StatusUnprocessableEntity, "Corpul cererii trebuie sa fie un obiect JSON.")
 	case errors.As(err, &typeErr):
-		AbortWithFields(c, http.StatusUnsupportedMediaType, notConformDetail, []FieldError{{
+		AbortWithFields(c, http.StatusUnprocessableEntity, notConformDetail, []FieldError{{
 			Field:   typeErr.Field,
 			Message: fmt.Sprintf("tip gresit: s-a primit %s, se astepta %s", typeErr.Value, typeErr.Type),
 		}})
 	case isUnknownField(err):
-		AbortWithFields(c, http.StatusUnsupportedMediaType, notConformDetail, []FieldError{{
+		AbortWithFields(c, http.StatusUnprocessableEntity, notConformDetail, []FieldError{{
 			Field:   unknownFieldName(err),
 			Message: "campul nu exista in aceasta resursa",
 		}})

@@ -1,12 +1,12 @@
 package dto
 
 import (
-	"strings"
-
 	"job-management-service/internal/httpx"
 	"job-management-service/internal/model"
+	"strings"
 )
 
+// reprezentarea cererii unei cereri de script catre server
 type ScriptRequest struct {
 	Name      *string `json:"name"`
 	StorePath *string `json:"store_path"`
@@ -20,6 +20,7 @@ func (r *ScriptRequest) Validate(v *httpx.Validation) {
 	requireAbsolutePath(v, "store_comp", r.StoreComp)
 }
 
+// ce vom pune in baza de date mongdb
 func (r *ScriptRequest) ToModel() model.Script {
 	return model.Script{
 		Name:      strings.TrimSpace(*r.Name),

@@ -1,11 +1,79 @@
-openapi: 3.1.0            # versiunea specificatiei
-info: {title, version}    # obligatorii, alaturi de openapi
-security:                 # implicit, fiecare operatie cere Bearer
+openapi: 3.1.0
+info:
+  title: Job Management Service
+  version: 1.0.0
+  description: Gestioneaza calculatoarele, clusterele, scripturile si maintainerii asignati lor.
+security:
   - bearerAuth: []
-paths:                    # rutele: cale -> metoda -> parameters / requestBody / responses
-components:               # piese refolosibile, referite cu $ref
-  schemas:                # forma JSON a datelor (JSON Schema 2020-12)
-  parameters:             # Id, Page, ItemsPerPage
-  responses:              # NotFound, Unauthorized, UnprocessableContent...
-  headers:                # Location, WWW-Authenticate, Accept
-  securitySchemes:        # bearerAuth: type http, scheme bearer
+
+paths:
+  /api/manager:
+    get:
+      summary: Punctul de intrare, cu link-uri catre toate colectiile
+      responses:
+        '200':
+          description: Link-urile catre colectii
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Root'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        default: {$ref: '#/components/responses/Unexpected'}
+
+  /api/manager/openapi.json:
+    get:
+      summary: Acest document, in JSON
+      security: []
+      responses:
+        '200':
+          description: Documentul OpenAPI
+          content:
+            application/json: {schema: {type: object}}
+
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWS}
+
+  headers:
+    WWW-Authenticate: {required: true, schema: {type: string}, example: Bearer}
+
+  responses:
+    Unauthorized:
+      description: Token-ul lipseste sau este invalid, expirat ori revocat
+      headers: {WWW-Authenticate: {$ref: '#/components/headers/WWW-Authenticate'}}
+      content: &problem
+        application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}
+    Unexpected:
+      description: 'Alta eroare: 500 sau 503 (baza de date ori A&A Services nu raspunde)'
+      content: *problem
+
+  schemas:
+    Link:
+      type: object
+      required: [href]
+      properties:
+        href: {type: string}
+        type: {type: string, enum: [POST, PUT, DELETE], description: Metoda HTTP; lipsa inseamna GET}
+        templated: {type: boolean, description: href este un sablon (RFC 6570)}
+    Links:
+      description: Numele relatiei si link-ul ei
+      type: object
+      additionalProperties: {$ref: '#/components/schemas/Link'}
+    Root:
+      type: object
+      required: [_links]
+      properties: {_links: {$ref: '#/components/schemas/Links'}}
+    Problem:
+      description: Eroare, dupa RFC 9457
+      type: object
+      required: [type, title, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        errors:
+          type: array
+          items:
+            type: object
+            required: [field, message]
+            properties: {field: {type: string}, message: {type: string}}

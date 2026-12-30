@@ -63,6 +63,9 @@ bin/
 go.mod
 go.sum
 generate.go
+# Testele raman doar local
+*_test.go
+mongotest/
 
 # -------------------------------------------------------------
 # 4. Cod generat din fisierele .proto

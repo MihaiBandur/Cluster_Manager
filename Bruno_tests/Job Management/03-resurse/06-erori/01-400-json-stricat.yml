@@ -1,0 +1,26 @@
+info:
+  name: "01. 400: JSON stricat"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{api}}/computers"
+  body:
+    type: file
+    data:
+      - filePath: fisiere-test/json-stricat.txt
+        contentType: application/json
+        selected: true
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 Bad Request", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+        test("Eroarea e application/problem+json (RFC 9457)", function () {
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+        });

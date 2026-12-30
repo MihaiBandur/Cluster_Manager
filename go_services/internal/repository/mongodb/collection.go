@@ -13,20 +13,26 @@ import (
 	"job-management-service/internal/repository"
 )
 
+// structura care iti spune ce este diferit la fiecare resursa
+//
+//	pe care vrea sa o flosesca clientul
 type spec[T any] struct {
-	idOf           func(T) bson.ObjectID
-	setID          func(*T, bson.ObjectID)
-	linkFields     []string
-	optionalFields []string
+	idOf           func(T) bson.ObjectID   // functie care intoarce id-ul
+	setID          func(*T, bson.ObjectID) // functie care iti seteaza id-ul
+	linkFields     []string                // sunt campuri pe care metoda nu le PUT nu le poate modifica
+	optionalFields []string                // campuri care pot fi ignorate daca nu sunt incluse intr-o metoda PUT
 }
 
 type collection[T any] struct {
-	coll *mongo.Collection
+	coll *mongo.Collection //colectia de documente din mongo
 	spec spec[T]
 }
 
 func newCollection[T any](coll *mongo.Collection, s spec[T]) *collection[T] {
-	return &collection[T]{coll: coll, spec: s}
+	return &collection[T]{
+		coll: coll,
+		spec: s,
+	}
 }
 
 func byID(id bson.ObjectID) bson.D {
@@ -37,14 +43,19 @@ func byID(id bson.ObjectID) bson.D {
 }
 
 func (c *collection[T]) List(ctx context.Context, offset, limit int) ([]T, int, error) {
-	return c.listWhere(ctx, bson.D{}, offset, limit)
+	return c.listWhere(ctx,
+		bson.D{}, //toata colectia este luata
+		offset,
+		limit,
+	)
 }
 
 // listWhere: o pagina din documentele care se potrivesc cu filter, sortata dupa _id,
 // plus numarul lor total.
 func (c *collection[T]) listWhere(ctx context.Context, filter bson.D, offset, limit int) ([]T, int, error) {
 	return c.listSorted(ctx, filter, bson.D{{
-		Key: "_id", Value: 1,
+		Key:   "_id",
+		Value: 1, // este in ordine crescatoare datorita faptului ca este pus
 	}}, offset, limit)
 }
 
@@ -53,10 +64,12 @@ func (c *collection[T]) listSorted(ctx context.Context, filter, sort bson.D, off
 	if err != nil {
 		return nil, 0, convertError(err)
 	}
+	//optiunile dupa care cautam in baza de date
 	opts := options.Find().
 		SetSort(sort).
-		SetSkip(int64(offset)).
-		SetLimit(int64(limit))
+		SetLimit(int64(limit)).
+		SetSkip(int64(offset))
+	//extragem documentele din colectie
 	docs, err := c.findAll(ctx, filter, opts)
 	if err != nil {
 		return nil, 0, err
@@ -65,10 +78,12 @@ func (c *collection[T]) listSorted(ctx context.Context, filter, sort bson.D, off
 	return docs, int(total), nil
 }
 
+// functie care iti intoarce un singur document dintr-o colectie
 func (c *collection[T]) Get(ctx context.Context, id bson.ObjectID) (T, error) {
 	return c.findOne(ctx, byID(id))
 }
 
+// functie care iti intoarce mai multe documente dintr-colectie
 func (c *collection[T]) GetMany(ctx context.Context, ids []bson.ObjectID) ([]T, error) {
 	if len(ids) == 0 {
 		return []T{}, nil
@@ -77,6 +92,7 @@ func (c *collection[T]) GetMany(ctx context.Context, ids []bson.ObjectID) ([]T, 
 	return c.findAll(ctx, filter, options.Find().SetSort(bson.D{{Key: "_id", Value: 1}}))
 }
 
+// functie care iti creeaza un singur document intr-o colectie
 func (c *collection[T]) Create(ctx context.Context, doc T) (T, error) {
 	c.spec.setID(&doc, bson.NewObjectID())
 	if _, err := c.coll.InsertOne(ctx, doc); err != nil {
@@ -86,11 +102,13 @@ func (c *collection[T]) Create(ctx context.Context, doc T) (T, error) {
 	return doc, nil
 }
 
+// functia care iti inlocuieste(creeaza daca nu exista) dintr-o colectie
 func (c *collection[T]) Replace(ctx context.Context, doc T) (bool, error) {
 	update, err := c.replaceUpdate(doc)
 	if err != nil {
 		return false, err
 	}
+	// in campul options setam ca daca documnentul nu exista sa il insereze in colecteie
 	result, err := c.coll.UpdateOne(ctx, byID(c.spec.idOf(doc)), update, options.UpdateOne().SetUpsert(true))
 	if err != nil {
 		return false, convertError(err)
@@ -98,25 +116,32 @@ func (c *collection[T]) Replace(ctx context.Context, doc T) (bool, error) {
 	return result.UpsertedCount == 1, nil
 }
 
+// functie care ne ajuta sa definim field-urile care vor fi
+//
+//	modificate sau create de catre meotoda put intr-un document
 func (c *collection[T]) replaceUpdate(doc T) (bson.D, error) {
+
+	//
 	raw, err := bson.Marshal(doc)
 	if err != nil {
 		return nil, err
 	}
+
 	var fields bson.M
 	if err := bson.Unmarshal(raw, &fields); err != nil {
 		return nil, err
 	}
 	delete(fields, "_id")
-	for _, name := range c.spec.linkFields {
-		delete(fields, name)
+	for _, field := range c.spec.linkFields {
+		delete(fields, field)
 	}
-	update := bson.D{{Key: "$set", Value: fields}}
 
+	update := bson.D{{Key: "$set", Value: fields}}
 	unset := bson.D{}
-	for _, name := range c.spec.optionalFields {
-		if _, present := fields[name]; !present {
-			unset = append(unset, bson.E{Key: name, Value: ""})
+	//daca campurile optionale nu exista in fields acestea vor fi sterse
+	for _, field := range c.spec.optionalFields {
+		if _, present := fields[field]; !present {
+			unset = append(unset, bson.E{Key: field, Value: ""})
 		}
 	}
 	if len(unset) > 0 {
@@ -125,6 +150,7 @@ func (c *collection[T]) replaceUpdate(doc T) (bson.D, error) {
 	return update, nil
 }
 
+// funcite care sterge un document din colectie
 func (c *collection[T]) Delete(ctx context.Context, id bson.ObjectID) (T, error) {
 	var doc T
 	err := c.coll.FindOneAndDelete(ctx, byID(id)).Decode(&doc)
@@ -147,12 +173,14 @@ func (c *collection[T]) updateAll(ctx context.Context, filter, update bson.D) er
 	return convertError(err)
 }
 
+// functie care cauta un id in colectia mongo
 func (c *collection[T]) findOne(ctx context.Context, filter bson.D) (T, error) {
 	var doc T
 	err := c.coll.FindOne(ctx, filter).Decode(&doc)
 	return doc, convertError(err)
 }
 
+// colectie care cauta mai multe documente intr-o colectie
 func (c *collection[T]) findAll(ctx context.Context, filter bson.D, opts *options.FindOptionsBuilder) ([]T, error) {
 	cursor, err := c.coll.Find(ctx, filter, opts)
 	if err != nil {

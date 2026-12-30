@@ -1,3 +1,4 @@
+// fisier care se ocupa cu trimiterea in executia a unui script pe un calculator/cluster
 package executor
 
 import (
@@ -11,29 +12,37 @@ import (
 	"time"
 )
 
-// Executorul accepta o linie in cel mult 2 s dupa conectare; ne incadram cu totul in 3 s.
 const ipcTimeout = 3 * time.Second
 
 var (
-	// ErrUnavailable: socketul nu raspunde (executorul nu ruleaza inca sau a cazut).
 	ErrUnavailable = errors.New("executorul nu este disponibil")
-	// ErrRejected: executorul a refuzat cererea (ex. job inexistent sau care nu mai e pending).
-	ErrRejected = errors.New("executorul a refuzat cererea")
+	ErrRejected    = errors.New("executorul a refuzat cererea")
 )
 
 // Dispatcher anunta executorul ca un job (task) asteapta sa fie rulat.
 type Dispatcher interface {
+	//trimte spre executie un task catre executor
 	Run(ctx context.Context, jobID string) error
-	// Health intreaba executorul daca e gata ({"type": "health"}).
+	// verfica daca executorul raspunde la cereri este folosit la inceput
 	Health(ctx context.Context) error
 	// Mock spune daca serviciul ruleaza fara executor; atunci task-urile sunt simulate.
 	Mock() bool
 }
 
-// New verifica la pornire configuratia ceruta de SP 1.3: canalul IPC catre executor
-// (IPC_SOCKET_PATH; SP vorbeste de un PIPE FIFO, kit-ul profesorului foloseste un socket Unix)
-// si link-ul catre Job Status Service (JOB_STATUS_URL). Daca lipseste ceva, intoarce
-// dispecerul mock si motivul ("in absenta lor, modulul curent va furniza raspunsuri mock").
+// mock nu trimite nimic; serviciul raspunde cu task-uri simulate.
+type mock struct{}
+
+// socketClient trimite cererile pe socketul Unix al executorului.
+type socketClient struct {
+	path string
+}
+
+type reply struct {
+	Status string `json:"status"`
+	Error  string `json:"error"`
+}
+
+// se decide daca vom folosi un executor real sau vom simula excutia scripturilor
 func New(socketPath, jobStatusURL string) (Dispatcher, string) {
 	if socketPath == "" {
 		return mock{}, "IPC_SOCKET_PATH nu e setat"
@@ -41,20 +50,12 @@ func New(socketPath, jobStatusURL string) (Dispatcher, string) {
 	if u, err := url.Parse(jobStatusURL); jobStatusURL == "" || err != nil || !u.IsAbs() {
 		return mock{}, "JOB_STATUS_URL lipseste sau nu e o adresa absoluta"
 	}
-	return &socketClient{path: socketPath}, ""
+	return &socketClient{socketPath}, ""
 }
 
-// mock nu trimite nimic; serviciul raspunde cu task-uri simulate.
-type mock struct{}
-
-func (mock) Run(context.Context, string) error { return nil }
-func (mock) Health(context.Context) error      { return nil }
-func (mock) Mock() bool                        { return true }
-
-// socketClient trimite cererile pe socketul Unix al executorului.
-type socketClient struct {
-	path string
-}
+func (mock) Run(ctx context.Context, jobID string) error { return nil }
+func (mock) Health(ctx context.Context) error            { return nil }
+func (mock) Mock() bool                                  { return true }
 
 func (s *socketClient) Mock() bool { return false }
 
@@ -82,22 +83,20 @@ func (s *socketClient) Health(ctx context.Context) error {
 	return nil
 }
 
-type reply struct {
-	Status string `json:"status"`
-	Error  string `json:"error"`
-}
-
 // request deschide o conexiune, trimite o linie JSON si citeste linia de raspuns.
 func (s *socketClient) request(ctx context.Context, message map[string]string) (reply, error) {
 	ctx, cancel := context.WithTimeout(ctx, ipcTimeout)
 	defer cancel()
 
+	//deschidem socket-ul unix
 	var dialer net.Dialer
 	conn, err := dialer.DialContext(ctx, "unix", s.path)
 	if err != nil {
 		return reply{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	defer conn.Close()
+
+	//aplicam acceasi limita ca mai sus
 	deadline, _ := ctx.Deadline()
 	conn.SetDeadline(deadline)
 
@@ -105,7 +104,7 @@ func (s *socketClient) request(ctx context.Context, message map[string]string) (
 	if err != nil {
 		return reply{}, err
 	}
-	if _, err := conn.Write(append(line, '\n')); err != nil {
+	if _, err = conn.Write(append(line, '\n')); err != nil {
 		return reply{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	answer, err := bufio.NewReader(conn).ReadBytes('\n')

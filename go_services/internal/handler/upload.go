@@ -19,7 +19,7 @@ const multipartOverhead = 64 << 10
 
 // upload: POST /scripts cu multipart/form-data (L3 2.2: "incarcarea fisierelor text").
 // Fisierul se salveaza in folderul scripturilor, iar store_path e calea lui pe server.
-// 201 + Location; 413 daca fisierul depaseste 1 MiB; 415/422 dupa regulile din 4b.
+// 201 + Location; 413 daca fisierul depaseste 1 MiB; 415 daca e binar; 422 la campuri lipsa sau gresite.
 func (h *scriptHandler) upload(c *gin.Context) {
 	upload, ok := readScriptUpload(c)
 	if !ok {

@@ -1,0 +1,33 @@
+info:
+  name: "09. 415: fisier binar la upload"
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{api}}/scripts"
+  body:
+    type: multipart-form
+    data:
+      - name: name
+        type: text
+        value: "test-bruno-binar"
+      - name: store_comp
+        type: text
+        value: "/home/labuser/scripts/binar.sh"
+      - name: file
+        type: file
+        value:
+          - "fisiere-test/binar.bin"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("415 Unsupported Media Type", function () {
+          expect(res.getStatus()).to.equal(415);
+        });
+        test("Eroarea arata campul file", function () {
+          expect(res.getBody().errors[0].field).to.equal("file");
+        });

@@ -80,13 +80,9 @@ export interface TaskSummary {
 // Rezultatul pe un calculator tinta, scris de executor (SP, Tabelul 6).
 export interface TaskResult {
   id_comp: string
-  IP: string
-  hostname?: string
-  status: string
   exit_code: number | null // null: scriptul a fost oprit (timeout) sau nu a pornit
   stdout: string
   stderr: string
-  output_truncated: boolean
   finished_at: string | null
 }
 

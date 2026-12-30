@@ -1,0 +1,30 @@
+info:
+  name: "03. POST cluster"
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{api}}/clusters"
+  body:
+    type: json
+    data: |-
+      {
+        "nume": "{{testNume}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Alt nume la fiecare rulare: numele e unic.
+        bru.setVar("testNume", "test-bruno-" + Date.now());
+    - type: after-response
+      code: |-
+        bru.setVar("testClusterId", res.getBody().id);
+    - type: tests
+      code: |-
+        test("201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

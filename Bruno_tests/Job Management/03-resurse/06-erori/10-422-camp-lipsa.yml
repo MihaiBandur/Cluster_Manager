@@ -1,0 +1,26 @@
+info:
+  name: "10. 422: lipseste IP"
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{api}}/computers"
+  body:
+    type: json
+    data: |-
+      {
+        "hostname": "test-bruno"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("422 Unprocessable Content", function () {
+          expect(res.getStatus()).to.equal(422);
+        });
+        test("Eroarea arata campul IP", function () {
+          expect(res.getBody().errors[0].field).to.equal("IP");
+        });

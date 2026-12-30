@@ -1,0 +1,17 @@
+info:
+  name: "04. PUT script pe cluster"
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{api}}/clusters/{{testClusterId}}/scripts/{{testScriptId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("201 Created: legatura e noua", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

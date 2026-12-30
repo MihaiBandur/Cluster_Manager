@@ -1,0 +1,18 @@
+info:
+  name: "05. DELETE cluster"
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{api}}/clusters/{{testClusterId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK, cu clusterul sters in raspuns", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().id).to.equal(bru.getVar("testClusterId"));
+        });

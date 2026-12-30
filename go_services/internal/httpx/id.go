@@ -1,3 +1,4 @@
+// ia id-ul din adresa, verifica daca este corect si il transforma in tipul folosit de MongoDB
 package httpx
 
 import (

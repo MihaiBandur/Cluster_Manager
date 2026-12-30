@@ -1,0 +1,18 @@
+info:
+  name: "05. DELETE script"
+  type: http
+  seq: 5
+
+http:
+  method: DELETE
+  url: "{{api}}/scripts/{{testScriptId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK, cu scriptul sters in raspuns", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody().id).to.equal(bru.getVar("testScriptId"));
+        });

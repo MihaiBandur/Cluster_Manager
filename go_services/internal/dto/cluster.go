@@ -7,6 +7,7 @@ import (
 	"job-management-service/internal/model"
 )
 
+// ce trimite clientul catre server
 type ClusterRequest struct {
 	Nume *string `json:"nume"`
 }
@@ -19,8 +20,7 @@ func (r *ClusterRequest) ToModel() model.Cluster {
 	return model.Cluster{Nume: strings.TrimSpace(*r.Nume)}
 }
 
-// Cluster este reprezentarea unui cluster trimisa clientului.
-// id_comp si id_users se pot doar citi aici; se modifica prin rutele de legatura.
+// Cluster(raspunsul) este reprezentarea json care este trimisa catre client
 type Cluster struct {
 	ID      string      `json:"id"`
 	Nume    string      `json:"nume"`
@@ -29,7 +29,7 @@ type Cluster struct {
 	Links   httpx.Links `json:"_links"`
 }
 
-// NewCluster construieste reprezentarea; link-urile le alege controller-ul, dupa rol.
+// se construieste este reprezentarea
 func NewCluster(cluster model.Cluster, links httpx.Links) Cluster {
 	return Cluster{
 		ID:      cluster.ID.Hex(),

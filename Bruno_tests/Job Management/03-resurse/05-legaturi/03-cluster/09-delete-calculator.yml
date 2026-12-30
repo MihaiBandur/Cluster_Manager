@@ -1,0 +1,17 @@
+info:
+  name: "09. DELETE calculator din cluster"
+  type: http
+  seq: 9
+
+http:
+  method: DELETE
+  url: "{{api}}/clusters/{{testClusterId}}/computers/{{testComputerId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("204 No Content: dispare doar legatura", function () {
+          expect(res.getStatus()).to.equal(204);
+        });

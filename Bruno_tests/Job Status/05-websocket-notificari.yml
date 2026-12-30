@@ -1,0 +1,7 @@
+info:
+  name: "05. WebSocket: notificari (trimite intai 03)"
+  type: websocket
+  seq: 5
+
+websocket:
+  url: wss://localhost:8081/api/status/sessions/{{sessionToken}}

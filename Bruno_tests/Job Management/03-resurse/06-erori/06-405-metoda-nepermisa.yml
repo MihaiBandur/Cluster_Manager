@@ -1,0 +1,20 @@
+info:
+  name: "06. 405: DELETE pe toata colectia"
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{api}}/scripts"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("405 Method Not Allowed", function () {
+          expect(res.getStatus()).to.equal(405);
+        });
+        test("Allow spune ce metode merg (RFC 9110, 15.5.6)", function () {
+          expect(res.getHeader("allow")).to.include("GET").and.to.include("POST");
+        });

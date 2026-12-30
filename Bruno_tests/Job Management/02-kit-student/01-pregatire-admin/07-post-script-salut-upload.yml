@@ -1,5 +1,5 @@
 info:
-  name: "07. POST script salut (upload multipart)"
+  name: 07. POST script salut (upload multipart)
   type: http
   seq: 7
 
@@ -11,17 +11,17 @@ http:
     data:
       - name: name
         type: text
-        value: "salut"
+        value: salut
       - name: store_comp
         type: text
-        value: "/home/labuser/scripts/salut.sh"
+        value: /home/labuser/scripts/salut.sh
       - name: is_active
         type: text
         value: "true"
       - name: file
         type: file
         value:
-          - "fisiere-test/salut.sh"
+          - fisiere-test/salut.sh
   auth:
     type: bearer
     token: "{{adminToken}}"

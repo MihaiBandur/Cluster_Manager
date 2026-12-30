@@ -6,15 +6,15 @@ import (
 	"job-management-service/internal/repository"
 )
 
-// NotFoundError: o resursa din adresa nu exista (404). Detail spune care, ca la o legatura
-// clientul sa afle daca lipseste calculatorul, scriptul sau chiar legatura dintre ele.
+// defenim o eroare pentru codul 404 pentru o resursa care nu este gasita
 type NotFoundError struct {
 	Detail string
 }
 
+// functie care afiseaza mesajul de eroare
 func (e *NotFoundError) Error() string { return e.Detail }
 
-// Unwrap face ca errors.Is(err, repository.ErrNotFound) sa fie adevarat si pentru aceasta eroare.
+// intoarce mesajul
 func (e *NotFoundError) Unwrap() error { return repository.ErrNotFound }
 
 // ConflictError: operatia contrazice starea curenta a resursei (409, RFC 9110, 15.5.10),

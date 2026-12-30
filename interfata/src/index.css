@@ -138,7 +138,7 @@ pre {
   color: #1b5e20;
 }
 
-/* status "error" foloseste regula .error de mai sus */
+
 .failed,
 .partial {
   color: #b00020;

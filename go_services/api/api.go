@@ -1,13 +1,13 @@
 package api
 
 import (
-	_ "embed"
-
+	_ "embed" // necesar pentru //go:embed
 	"fmt"
 
 	"github.com/goccy/go-yaml"
 )
 
+//go:embed openapi.yaml
 var source []byte
 
 func JSON() ([]byte, error) {

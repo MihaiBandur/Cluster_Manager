@@ -14,6 +14,8 @@ import (
 )
 
 const connectTimeout = 5 * time.Second
+const OperationTimeout = 5 * time.Second
+const FindingTimeout = 3 * time.Second
 
 func Connect(ctx context.Context, cfg config.MongoConfig) (*mongo.Database, error) {
 	if missing := missingSettings(cfg); len(missing) > 0 {
@@ -21,22 +23,18 @@ func Connect(ctx context.Context, cfg config.MongoConfig) (*mongo.Database, erro
 	}
 
 	opts := options.Client().
-		// directConnection: imaginea atlas-local ruleaza ca replica set cu un singur nod. Fara
-		// aceasta optiune, driverul ar incerca sa ajunga la nod dupa numele lui din interiorul
-		// containerului, care nu exista pe calculatorul tau.
+		// Ii spun programului Go sa se conecteze strict la adresa
+		// pe care o primeste de la mine(interbare la lab)
 		ApplyURI("mongodb://" + cfg.Addr + "/?directConnection=true").
-		// Credentialele separat, nu in adresa: un caracter special in parola (@, :, /)
-		// ar strica adresa. Utilizatorul e definit in baza proiectului (01-create-users.js).
 		SetAuth(options.Credential{
 			Username:   cfg.Username,
 			Password:   cfg.Password,
 			AuthSource: cfg.Database,
 		}).
-		// O lista nil din Go se scrie [] in loc de null: schema din 02-schema.js refuza null.
+		// O lista nil din Go se scrie [] in loc de null
 		SetBSONOptions(&options.BSONOptions{NilSliceAsEmpty: true}).
-		// Daca baza nu raspunde, o operatie renunta dupa atat (implicit ar astepta 30 s);
-		// la 5.4 transformam eroarea in 503.
-		SetServerSelectionTimeout(3 * time.Second).SetTimeout(5 * time.Second)
+		SetServerSelectionTimeout(FindingTimeout).
+		SetTimeout(OperationTimeout)
 
 	client, err := mongo.Connect(opts)
 	if err != nil {

@@ -14,8 +14,8 @@ type UserRequest struct {
 func (r *UserRequest) Validate(v *httpx.Validation) {
 	if r.IDUserGRPC == nil {
 		v.Missing("id_user_grpc")
-	} else if !uuidPattern.MatchString(*r.IDUserGRPC) {
-		v.Invalid("id_user_grpc", "trebuie sa fie un UUID, ex. 0190f2a8-7c1e-7a3b-9d4e-2f6a8b1c3d5e")
+	} else if uuidPattern.MatchString(*r.IDUserGRPC) == false {
+		v.Invalid("id_user_grpc", "UUID-ul nu este valid.")
 	}
 }
 
@@ -27,8 +27,7 @@ func (r *UserRequest) ToModel(userName string) model.User {
 	return model.User{IDUserGRPC: r.UID(), UserName: userName}
 }
 
-// User este reprezentarea unui utilizator trimisa clientului.
-// id_comp_clust se poate doar citi aici; se modifica prin rutele de asignare.
+// este reprezentarea in format json a unui utilizator pentru o cerere http trimisa clientului
 type User struct {
 	ID          string       `json:"id"`
 	IDUserGRPC  string       `json:"id_user_grpc"`
@@ -37,13 +36,13 @@ type User struct {
 	Links       httpx.Links  `json:"_links"`
 }
 
-// ManagedRef este un element din id_comp_clust, in forma din SP: {id, tip}.
+// ManagedRef este un element din id_comp_clust {id, tip}.
 type ManagedRef struct {
 	ID  string `json:"id"`
 	Tip string `json:"tip"`
 }
 
-// NewUser construieste reprezentarea; link-urile le alege controller-ul.
+// NewUser construieste reprezentarea
 func NewUser(user model.User, links httpx.Links) User {
 	refs := make([]ManagedRef, 0, len(user.IDCompClust))
 	for _, ref := range user.IDCompClust {

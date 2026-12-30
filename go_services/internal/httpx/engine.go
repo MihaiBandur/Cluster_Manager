@@ -1,3 +1,5 @@
+//defenim regulile de baza ale api-ului nostru cum sa functioneze mai exact el
+
 package httpx
 
 import (
@@ -9,7 +11,7 @@ import (
 
 func NewEngine() *gin.Engine {
 	engine := gin.New()
-	engine.Use(gin.Logger(), recovery())
+	engine.Use(requestLog, recovery())
 
 	engine.HandleMethodNotAllowed = true
 	engine.NoRoute(notFound)
@@ -18,8 +20,7 @@ func NewEngine() *gin.Engine {
 }
 
 func notFound(c *gin.Context) {
-	AbortWithProblem(c, http.StatusNotFound, "Nu exista nicio resursa la aceasta adresa.")
-
+	AbortWithProblem(c, http.StatusNotFound, "Nu exista nicio resursa la aceasta adresa")
 }
 
 func methodNotAllowed(c *gin.Context) {
@@ -29,6 +30,6 @@ func methodNotAllowed(c *gin.Context) {
 
 func recovery() gin.HandlerFunc {
 	return gin.CustomRecovery(func(c *gin.Context, _ any) {
-		AbortWithProblem(c, http.StatusInternalServerError, "Eroare interna a serverului.")
+		AbortWithProblem(c, http.StatusInternalServerError, "Eroarea interna la server")
 	})
 }

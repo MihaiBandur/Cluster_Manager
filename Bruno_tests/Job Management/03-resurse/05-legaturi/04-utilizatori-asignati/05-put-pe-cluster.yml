@@ -1,0 +1,17 @@
+info:
+  name: "05. PUT maintainer pe cluster"
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{api}}/clusters/{{testClusterId}}/users/{{testUserId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("201 Created: legatura e noua", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

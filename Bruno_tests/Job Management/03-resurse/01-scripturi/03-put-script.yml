@@ -1,0 +1,26 @@
+info:
+  name: "03. PUT script: inlocuire completa"
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{api}}/scripts/{{testScriptId}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "test-bruno-modificat",
+        "store_path": "/srv/scripts/test-bruno.sh",
+        "store_comp": "/home/labuser/scripts/test-bruno.sh",
+        "is_active": true
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("204 No Content: scriptul exista deja", function () {
+          expect(res.getStatus()).to.equal(204);
+        });

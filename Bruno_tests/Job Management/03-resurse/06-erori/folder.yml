@@ -1,0 +1,7 @@
+info:
+  name: "06 Erori: 400, 401, 405, 413, 415, 422"
+  type: folder
+  seq: 6
+
+request:
+  auth: inherit

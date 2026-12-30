@@ -21,6 +21,7 @@ type GRPCValidator struct {
 	client authpb.AuthClient
 }
 
+// functie care creaza un client grpc
 func NewGRPCValidator(addr string) (*GRPCValidator, error) {
 	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -29,31 +30,34 @@ func NewGRPCValidator(addr string) (*GRPCValidator, error) {
 	return &GRPCValidator{conn: conn, client: authpb.NewAuthClient(conn)}, nil
 }
 
+// funcite care inchide conexiunea grpc a unui client
 func (v *GRPCValidator) Close() error {
 	return v.conn.Close()
 }
 
+// funcite care valideaza token-ului unui client
 func (v *GRPCValidator) Validate(ctx context.Context, token string) (Identity, error) {
 	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
 	defer cancel()
 
 	resp, err := v.client.ValidateToken(ctx, &authpb.ValidateTokenRequest{Token: token})
 	if err != nil {
-		return Identity{}, grpcError("ValidateToken", err)
+		return Identity{}, grpcError("Eroarea la validarea Token-ului", err)
 	}
 	return Identity{UID: resp.GetUid(), Role: roleFromProto(resp.GetRole())}, nil
 }
 
+// functie care cauta un cont
 func (v *GRPCValidator) FindAccount(ctx context.Context, token, uid string) (Account, error) {
 	ctx, cancel := context.WithTimeout(ctx, rpcTimeout)
 	defer cancel()
 
 	resp, err := v.client.ListUsers(ctx, &authpb.ListUsersRequest{Token: token})
 	if err != nil {
-		return Account{}, grpcError("ListUsers", err)
+		return Account{}, grpcError("Eroarea la ListUsers", err)
 	}
 	for _, account := range resp.GetAccounts() {
-		if strings.EqualFold(account.GetUid(), uid) {
+		if strings.EqualFold(uid, account.GetUid()) {
 			return Account{
 				UID:      account.GetUid(),
 				Username: account.GetUsername(),

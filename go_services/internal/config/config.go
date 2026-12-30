@@ -11,14 +11,14 @@ type Config struct {
 
 	Mongo MongoConfig
 
-	AllowedOrigins []string
-	// ScriptsDir: folderul fisierelor de scripturi. In Docker va fi volumul partajat (SP 1.3).
-	ScriptsDir string
+	AllowedOrigins []string // folderul fisierelor de scripturi
+	ScriptsDir     string
 	// IPCSocketPath si JobStatusURL: socketul executorului din student-kit si link-ul catre
 	// Job Status Service. Daca lipseste oricare, serviciul raspunde cu task-uri mock (SP 1.3).
 	IPCSocketPath string
 	JobStatusURL  string
 	TLS           TLSConfig
+	LogFile       string
 }
 
 type TLSConfig struct {
@@ -33,14 +33,6 @@ type MongoConfig struct {
 	Password string
 }
 
-type JobStatusConfig struct {
-	Port           string
-	AuthGRPCAddr   string
-	MongoConf      MongoConfig
-	AllowedOrigins []string
-	TLS            TLSConfig
-}
-
 func Load() Config {
 	return Config{
 		Port:           GetEnv("PORT", "8080"),
@@ -51,6 +43,7 @@ func Load() Config {
 		JobStatusURL:   os.Getenv("JOB_STATUS_URL"),
 		Mongo:          LoadMongoConfig(),
 		TLS:            LoadTLSConfig(),
+		LogFile:        os.Getenv("LOG_FILE"),
 	}
 }
 
@@ -69,16 +62,6 @@ func splitList(value string) []string {
 		}
 	}
 	return items
-}
-
-func LoadJobStatus() JobStatusConfig {
-	return JobStatusConfig{
-		Port:           GetEnv("PORT", "8081"),
-		AuthGRPCAddr:   GetEnv("AUTH_GRPC_ADDR", "127.0.0.1:50051"),
-		MongoConf:      LoadMongoConfig(),
-		AllowedOrigins: splitList(GetEnv("CORS_ALLOWED_ORIGINS", "http://localhost:5173")),
-		TLS:            LoadTLSConfig(),
-	}
 }
 
 func LoadTLSConfig() TLSConfig {

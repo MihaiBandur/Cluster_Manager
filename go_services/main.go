@@ -21,6 +21,11 @@ import (
 func main() {
 	_ = godotenv.Load("../.env")
 	cfg := config.Load()
+	if cfg.LogFile != "" {
+		if err := httpx.LogToFile(cfg.LogFile); err != nil {
+			log.Fatal(err)
+		}
+	}
 
 	validator, err := auth.NewGRPCValidator(cfg.AuthGRPCAddr)
 	if err != nil {

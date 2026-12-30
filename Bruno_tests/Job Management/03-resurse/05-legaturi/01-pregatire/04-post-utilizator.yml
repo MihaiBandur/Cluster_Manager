@@ -1,0 +1,38 @@
+info:
+  name: "04. POST utilizator (maintainerul din 00 Autentificare)"
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{api}}/users"
+  body:
+    type: json
+    data: |-
+      {
+        "id_user_grpc": "{{maintainerUid}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // 409: maintainerul e deja adaugat (de testele de kit), deci ii cautam id-ul in lista.
+        // Nu il stergem la final, ca sa nu-si piarda asignarile; punem si scoatem doar legaturile noastre.
+        if (res.getStatus() === 201) {
+          bru.setVar("testUserId", res.getBody().id);
+        } else if (res.getStatus() === 409) {
+          const list = await bru.sendRequest({
+            method: "GET",
+            url: bru.interpolate("{{api}}/users?items_per_page=100"),
+            headers: { Authorization: "Bearer " + bru.getVar("adminToken") }
+          });
+          const found = list.data.items.find((item) => item.id_user_grpc === bru.getVar("maintainerUid"));
+          bru.setVar("testUserId", found ? found.id : "");
+        }
+    - type: tests
+      code: |-
+        test("201 Created (nou) sau 409 Conflict (exista deja)", function () {
+          expect(res.getStatus(), "trimite intai 00 Autentificare / 04. Login maintainer").to.be.oneOf([201, 409]);
+        });

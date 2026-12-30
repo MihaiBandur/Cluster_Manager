@@ -11,45 +11,41 @@ import (
 	"job-management-service/internal/model"
 )
 
-// MaxScriptBytes: un fisier de script poate avea cel mult 1 MiB (peste: 413). Un script text
-// are de obicei cativa KB, deci limita e generoasa, dar impiedica umplerea discului.
+// marimea maxima a unui fisier
 const MaxScriptBytes = 1 << 20
 
-// Campurile acceptate in formularul de upload; orice alt camp da 415, ca la JSON.
+// Campurile acceptate in formularul de upload
 var uploadFields = []string{"name", "store_comp", "is_active", "file"}
 
-// scriptFileName: litere, cifre, ".", "_" si "-", maxim 100 de caractere, fara "." la inceput.
+// numele fiserului pe care vrem sa il punem
 var scriptFileName = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$`)
 
-// ScriptUpload este formularul multipart/form-data pentru POST /scripts (upload, L3 2.2).
-// Clientul trimite datele scriptului si fisierul; store_path il alege serverul (unde salveaza).
-// Valorile raman text, cum vin din formular; Validate le verifica, ToModel le converteste.
+// este formularul multipart/form-data pentru POST /scripts (upload, L3 2.2).
 type ScriptUpload struct {
 	Name      *string
 	StoreComp *string
-	IsActive  *string // "true" sau "false"
+	IsActive  *string
 	FileName  string
 	Content   []byte
 	HasFile   bool
-	Unknown   []string // campuri care nu exista in aceasta resursa
+	Unknown   []string // campuri care nu ar trebuie sa existe in aceast
 }
 
 func (u *ScriptUpload) Validate(v *httpx.Validation) {
 	for _, field := range u.Unknown {
-		v.NotConform(field, "campul nu exista in aceasta resursa")
+		v.Invalid(field, "Nu este un camp cunoscut pentru incarcarea unui fisier")
 	}
 	requireText(v, "name", u.Name)
 	requireAbsolutePath(v, "store_comp", u.StoreComp)
 	if u.IsActive != nil && *u.IsActive != "true" && *u.IsActive != "false" {
-		v.NotConform("is_active", "trebuie sa fie true sau false")
+		v.Invalid("is_active", "trebuie sa fie true sau false")
 	}
 
 	switch {
 	case !u.HasFile:
 		v.Missing("file")
 	case !isText(u.Content):
-		// L3 2.2: "incarcarea fisierelor text". Un fisier binar nu are formatul cerut: 415.
-		v.NotConform("file", "trebuie sa fie un fisier text (UTF-8)")
+		v.Unsupported("file", "trebuie sa fie un fisier text (UTF-8)")
 	case len(u.Content) == 0:
 		v.Invalid("file", "fisierul este gol")
 	case !scriptFileName.MatchString(u.FileName):
@@ -57,7 +53,7 @@ func (u *ScriptUpload) Validate(v *httpx.Validation) {
 	}
 }
 
-// isText: UTF-8 valid si fara octetul 0, care apare in fisierele binare (executabile, imagini).
+// verificam daca fisierul este in format utf-8
 func isText(content []byte) bool {
 	return utf8.Valid(content) && !bytes.Contains(content, []byte{0})
 }

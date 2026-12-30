@@ -1,0 +1,12 @@
+info:
+  name: "Job Status Service"
+  type: folder
+  seq: 4
+
+request:
+  auth:
+    type: bearer
+    token: "{{adminToken}}"
+  variables:
+    - name: status
+      value: https://localhost:8081/api/status

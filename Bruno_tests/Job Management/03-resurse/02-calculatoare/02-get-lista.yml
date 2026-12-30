@@ -1,0 +1,22 @@
+info:
+  name: "02. GET lista de calculatoare, paginata"
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{api}}/computers?page=1&items_per_page=5"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+        test("Prima pagina are cel mult 5 calculatoare", function () {
+          expect(res.getBody().page).to.equal(1);
+          expect(res.getBody().items_per_page).to.equal(5);
+          expect(res.getBody().items.length).to.be.within(1, 5);
+        });

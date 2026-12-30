@@ -1,0 +1,19 @@
+info:
+  name: "04. 401: fara token"
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{api}}/scripts"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("401 Unauthorized", function () {
+          expect(res.getStatus()).to.equal(401);
+        });
+        test("WWW-Authenticate cere un token Bearer (RFC 6750, 3)", function () {
+          expect(res.getHeader("www-authenticate")).to.equal("Bearer");
+        });

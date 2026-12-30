@@ -12,7 +12,7 @@ type Account struct {
 	IsActive bool
 }
 
-var ErrAccountNotFound = errors.New("contul nu exista in A&A Services")
+var ErrAccountNotFound = errors.New("Contul nu a fost identtificate de catre serviciul de autentificare")
 
 type AccountDirectory interface {
 	FindAccount(ctx context.Context, token, uid string) (Account, error)

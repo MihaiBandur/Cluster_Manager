@@ -30,6 +30,7 @@ func Middleware(validator TokenValidator) gin.HandlerFunc {
 		case err == nil:
 			c.Set(identityKey, identity)
 			c.Set(tokenKey, token)
+			c.Set(httpx.UserKey, identity.Role.String()+" "+identity.UID)
 			c.Next()
 		case errors.Is(err, ErrInvalidToken):
 			c.Header("WWW-Authenticate", `Bearer error="invalid_token"`)
@@ -77,10 +78,8 @@ func TokenFromContext(c *gin.Context) string {
 	return c.GetString(tokenKey)
 }
 
-// bearerToken extrage token-ul din "Bearer <token>".
 func bearerToken(header string) (string, bool) {
 	scheme, token, found := strings.Cut(header, " ")
-	// Numele schemei nu tine cont de majuscule (RFC 9110, sec. 11.1).
 	if !found || !strings.EqualFold(scheme, "Bearer") {
 		return "", false
 	}

@@ -1,0 +1,32 @@
+info:
+  name: "01. POST script (JSON)"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{api}}/scripts"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "test-bruno",
+        "store_path": "/srv/scripts/test-bruno.sh",
+        "store_comp": "/home/labuser/scripts/test-bruno.sh",
+        "is_active": false
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("testScriptId", res.getBody().id);
+    - type: tests
+      code: |-
+        test("201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+        test("Location e adresa scriptului nou", function () {
+          expect(res.getHeader("location")).to.equal("/api/manager/scripts/" + res.getBody().id);
+        });

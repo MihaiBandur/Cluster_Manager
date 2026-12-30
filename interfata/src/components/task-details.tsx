@@ -76,7 +76,6 @@ function TaskDetails({ href, session, names, version, onClose, onUnauthenticated
           <thead>
             <tr>
               <th>Calculator</th>
-              <th>Status</th>
               <th>Exit code</th>
               <th>stdout</th>
               <th>stderr</th>
@@ -86,15 +85,10 @@ function TaskDetails({ href, session, names, version, onClose, onUnauthenticated
           <tbody>
             {task.results.map((result) => (
               <tr key={result.id_comp}>
-                <td>
-                  {result.IP}
-                  {result.hostname && <> ({result.hostname})</>}
-                </td>
-                <td className={result.status}>{result.status}</td>
+                <td>{names.computers.get(result.id_comp) ?? result.id_comp}</td>
                 <td>{result.exit_code ?? '-'}</td>
                 <td>
                   <pre>{result.stdout}</pre>
-                  {result.output_truncated && <small>iesire trunchiata</small>}
                 </td>
                 <td>
                   <pre>{result.stderr}</pre>

@@ -1,0 +1,19 @@
+info:
+  name: "GET openapi fara token"
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "https://localhost:8080/api/manager/openapi.json"
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK, fara token", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+        test("E un document OpenAPI 3.1", function () {
+          expect(res.getBody().openapi).to.match(/^3\.1\./);
+        });

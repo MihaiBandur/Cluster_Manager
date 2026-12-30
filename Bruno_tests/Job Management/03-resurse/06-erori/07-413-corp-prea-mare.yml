@@ -1,0 +1,28 @@
+info:
+  name: "07. 413: corp de peste 1 MiB"
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{api}}/scripts"
+  body:
+    type: json
+    data: |-
+      {}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Corpul se construieste aici, ca fisierul testului sa nu aiba 1 MiB.
+        req.setBody({ name: "a".repeat(1024 * 1024) });
+    - type: tests
+      code: |-
+        test("413 Content Too Large", function () {
+          expect(res.getStatus()).to.equal(413);
+        });
+        test("Eroarea e application/problem+json (RFC 9457)", function () {
+          expect(res.getHeader("content-type")).to.include("application/problem+json");
+        });

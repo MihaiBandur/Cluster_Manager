@@ -1,0 +1,17 @@
+info:
+  name: "08. DELETE maintainer de pe cluster"
+  type: http
+  seq: 8
+
+http:
+  method: DELETE
+  url: "{{api}}/clusters/{{testClusterId}}/users/{{testUserId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("204 No Content: dispare doar legatura", function () {
+          expect(res.getStatus()).to.equal(204);
+        });

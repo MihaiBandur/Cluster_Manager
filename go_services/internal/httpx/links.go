@@ -1,9 +1,9 @@
 package httpx
 
 type Link struct {
-	Href string `json:"href"`
-	Type string `json:"type,omitempty"`
-	Templated bool `json:"templated,omitempty"`
+	Href      string `json:"href"`
+	Type      string `json:"type,omitempty"`
+	Templated bool   `json:"templated,omitempty"`
 }
 
 type Links map[string]Link

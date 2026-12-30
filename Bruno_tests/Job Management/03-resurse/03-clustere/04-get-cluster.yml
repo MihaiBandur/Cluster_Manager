@@ -1,0 +1,20 @@
+info:
+  name: "04. GET cluster: are datele din PUT"
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{api}}/clusters/{{testClusterId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+        test("Numele e cel trimis la PUT", function () {
+          expect(res.getBody().nume).to.equal(bru.getVar("testNume") + "-modificat");
+        });

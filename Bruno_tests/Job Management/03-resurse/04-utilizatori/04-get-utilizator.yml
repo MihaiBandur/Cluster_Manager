@@ -1,0 +1,21 @@
+info:
+  name: "04. GET utilizator: are datele din PUT"
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{api}}/users/{{testUserId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+        test("uid-ul e cel trimis, iar userName vine din A&A (SP, Tabelul 2)", function () {
+          expect(res.getBody().id_user_grpc).to.equal(bru.getVar("testUserUid"));
+          expect(res.getBody().userName).to.be.a("string").and.not.empty;
+        });

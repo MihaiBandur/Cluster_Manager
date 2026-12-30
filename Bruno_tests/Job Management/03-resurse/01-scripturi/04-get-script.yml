@@ -1,0 +1,21 @@
+info:
+  name: "04. GET script: are datele din PUT"
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{api}}/scripts/{{testScriptId}}"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK", function () {
+          expect(res.getStatus()).to.equal(200);
+        });
+        test("Numele si is_active sunt cele trimise la PUT", function () {
+          expect(res.getBody().name).to.equal("test-bruno-modificat");
+          expect(res.getBody().is_active).to.equal(true);
+        });

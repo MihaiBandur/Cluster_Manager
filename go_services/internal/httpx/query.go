@@ -6,11 +6,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// QueryBool citeste un filtru optional true/false din URL (ex. ?isActive=true, L3 2.1).
-// nil inseamna ca parametrul lipseste; o alta valoare decat true/false da 400 si intoarce false.
+// funcote care citeste daca parametrul de query de tip bool este true sau nu
 func QueryBool(c *gin.Context, name string) (*bool, bool) {
 	raw, present := c.GetQuery(name)
-	if !present {
+	if present == false {
 		return nil, true
 	}
 	switch raw {
@@ -21,15 +20,14 @@ func QueryBool(c *gin.Context, name string) (*bool, bool) {
 		value := false
 		return &value, true
 	}
-	AbortWithFields(c, http.StatusBadRequest, "Parametrii din adresa sunt invalizi.", []FieldError{{
-		Field:   name,
-		Message: "trebuie sa fie true sau false",
-	}})
+	AbortWithFields(c, http.StatusBadRequest, "Parametri de tip bool la script nu sut corecti", []FieldError{
+		{Field: name,
+			Message: "trebuie sa fie true sau false",
+		}},
+	)
 	return nil, false
 }
 
-// QueryFlag citeste un comutator din URL (ex. ?verbose, L3 2.1): prezent fara valoare sau cu
-// "true" inseamna activ, lipsa sau "false" inseamna inactiv; altceva da 400 si intoarce false.
 func QueryFlag(c *gin.Context, name string) (bool, bool) {
 	raw, present := c.GetQuery(name)
 	switch {

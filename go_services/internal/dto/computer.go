@@ -15,11 +15,11 @@ type ComputerRequest struct {
 func (r *ComputerRequest) Validate(v *httpx.Validation) {
 	if r.IP == nil {
 		v.Missing("IP")
-	} else if _, ok := canonicalIP(*r.IP); !ok {
-		v.Invalid("IP", "trebuie sa fie o adresa IPv4 sau IPv6, ex. 192.168.1.10")
+	} else if _, ok := canonicalIP(*r.IP); ok == false {
+		v.Invalid("IP", "Nu este o adresa IP valida")
 	}
-	if r.Hostname != nil && !isHostname(*r.Hostname) {
-		v.Invalid("hostname", "trebuie sa fie un nume de host valid (RFC 1123), ex. node-01.cluster.local")
+	if r.Hostname != nil && isHostname(*r.Hostname) == false {
+		v.Invalid("hostname", "Nu avem un hostname valid.")
 	}
 }
 
@@ -32,8 +32,7 @@ func (r *ComputerRequest) ToModel() model.Computer {
 	return computer
 }
 
-// Computer este reprezentarea unui calculator trimisa clientului.
-// id_script si id_users se pot doar citi aici; se modifica prin rutele de legatura.
+// reprezentarea computer trimisa catre client
 type Computer struct {
 	ID       string      `json:"id"`
 	IP       string      `json:"IP"`

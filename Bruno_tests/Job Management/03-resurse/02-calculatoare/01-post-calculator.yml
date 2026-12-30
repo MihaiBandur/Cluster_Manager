@@ -1,0 +1,35 @@
+info:
+  name: "01. POST calculator"
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{api}}/computers"
+  body:
+    type: json
+    data: |-
+      {
+        "IP": "192.0.2.{{testNr}}",
+        "hostname": "test-bruno-{{testNr}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // IP-ul si hostname-ul sunt unice, deci luam alt numar la fiecare rulare.
+        // 192.0.2.0/24 e rezervata pentru exemple (RFC 5737): nu e nicio masina reala acolo.
+        bru.setVar("testNr", Math.floor(Math.random() * 254) + 1);
+    - type: after-response
+      code: |-
+        bru.setVar("testComputerId", res.getBody().id);
+    - type: tests
+      code: |-
+        test("201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });
+        test("Location e adresa calculatorului nou", function () {
+          expect(res.getHeader("location")).to.equal("/api/manager/computers/" + res.getBody().id);
+        });

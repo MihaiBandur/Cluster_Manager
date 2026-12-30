@@ -1,0 +1,31 @@
+info:
+  name: "02. POST calculator"
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{api}}/computers"
+  body:
+    type: json
+    data: |-
+      {
+        "IP": "192.0.2.{{testNr}}",
+        "hostname": "test-bruno-{{testNr}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // Alt numar la fiecare rulare: IP-ul si hostname-ul sunt unice.
+        bru.setVar("testNr", Math.floor(Math.random() * 254) + 1);
+    - type: after-response
+      code: |-
+        bru.setVar("testComputerId", res.getBody().id);
+    - type: tests
+      code: |-
+        test("201 Created", function () {
+          expect(res.getStatus()).to.equal(201);
+        });

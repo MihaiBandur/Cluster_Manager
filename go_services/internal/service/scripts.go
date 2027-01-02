@@ -10,17 +10,17 @@ import (
 	"job-management-service/internal/model"
 )
 
-// InstallScript instaleaza scriptul pe calculator (SP 1.3). created e false daca era deja instalat.
-// 409 daca acel calculator e intr-un cluster: acolo scripturile se schimba doar la nivelul clusterului.
 func (s *Service) InstallScript(ctx context.Context, computerID, scriptID bson.ObjectID) (created bool, err error) {
 	err = s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		//verificam daca mai intai exista calculatorul pe care vrem sa incarcam
 		if _, err := s.computers.Get(ctx, computerID); err != nil {
-			return notFoundAs(err, "Calculatorul cerut nu exista.")
+			return notFoundAs(err, "Calculaorul nu exista")
 		}
-		// SP, Tabelul 3: valorile din id_script trebuie sa existe in colectia de scripturi.
+		//verificam daca exista scriptul
 		if _, err := s.scripts.Get(ctx, scriptID); err != nil {
-			return notFoundAs(err, "Scriptul cerut nu exista.")
+			return notFoundAs(err, "scriptul nu exista nasol trebuie sa il creezi")
 		}
+		//verificam daca calculatorul exista pe un cluster sau nu
 		if err := s.requireNoCluster(ctx, computerID); err != nil {
 			return err
 		}
@@ -30,12 +30,14 @@ func (s *Service) InstallScript(ctx context.Context, computerID, scriptID bson.O
 	return created, err
 }
 
-// UninstallScript revoca scriptul de pe calculator (SP 1.3); 409 daca acel calculator e intr-un cluster.
+// UninstallScript revoca scriptul de pe calculator
 func (s *Service) UninstallScript(ctx context.Context, computerID, scriptID bson.ObjectID) error {
 	return s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+		//vedem mai intai daca calculatrul se afla intr-un cluster sau nu
 		if err := s.requireNoCluster(ctx, computerID); err != nil {
 			return err
 		}
+
 		removed, err := s.computers.RemoveScript(ctx, computerID, scriptID)
 		if err != nil {
 			return notFoundAs(err, "Calculatorul cerut nu exista.")
@@ -47,8 +49,7 @@ func (s *Service) UninstallScript(ctx context.Context, computerID, scriptID bson
 	})
 }
 
-// ComputerScripts: scripturile instalate pe un calculator (L3 2.1: /computers/{id}/scripts),
-// filtrate optional dupa is_active (?isActive=true|false).
+// ComputerScripts scripturile instalate pe un calculator
 func (s *Service) ComputerScripts(ctx context.Context, identity auth.Identity, computerID bson.ObjectID, isActive *bool, offset, limit int) ([]model.Script, int, error) {
 	computer, err := s.GetComputer(ctx, identity, computerID)
 	if err != nil {
@@ -62,7 +63,7 @@ func (s *Service) ComputerScripts(ctx context.Context, identity auth.Identity, c
 	return page, total, nil
 }
 
-// filterActive pastreaza doar scripturile cu is_active cerut (?isActive=true|false); nil = toate.
+// filterActive pastreaza doar scripturile cu is_active cerut
 func filterActive(scripts []model.Script, isActive *bool) []model.Script {
 	if isActive == nil {
 		return scripts
@@ -76,7 +77,7 @@ func filterActive(scripts []model.Script, isActive *bool) []model.Script {
 	return filtered
 }
 
-// ComputerScript: un singur script instalat pe calculator; 404 daca nu e instalat.
+// ComputerScript un singur script instalat pe calculator; 404 daca nu e instalat.
 func (s *Service) ComputerScript(ctx context.Context, identity auth.Identity, computerID, scriptID bson.ObjectID) (model.Script, error) {
 	computer, err := s.GetComputer(ctx, identity, computerID)
 	if err != nil {

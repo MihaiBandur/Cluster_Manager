@@ -38,7 +38,6 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// SP 1.3: la pornire verificam canalul catre executor si link-ul catre Job Status Service.
 	dispatcher, mockReason := executor.New(cfg.IPCSocketPath, cfg.JobStatusURL)
 	if dispatcher.Mock() {
 		log.Printf("Task-uri in modul mock: %s", mockReason)

@@ -9,7 +9,7 @@ import (
 
 type ComputerRequest struct {
 	IP       *string `json:"IP"`
-	Hostname *string `json:"hostname"`
+	Hostname *string `json:"hostname" validate:"optional"`
 }
 
 func (r *ComputerRequest) Validate(v *httpx.Validation) {
@@ -36,7 +36,7 @@ func (r *ComputerRequest) ToModel() model.Computer {
 type Computer struct {
 	ID       string      `json:"id"`
 	IP       string      `json:"IP"`
-	Hostname string      `json:"hostname,omitempty"`
+	Hostname string      `json:"hostname,omitempty" validate:"optional"`
 	IDScript []string    `json:"id_script"`
 	IDUsers  []string    `json:"id_users"`
 	Links    httpx.Links `json:"_links"`

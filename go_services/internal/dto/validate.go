@@ -59,3 +59,7 @@ func isHostname(hostname string) bool {
 }
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+func CanonicalUID(value string) (string, bool) {
+	return strings.ToLower(value), uuidPattern.MatchString(value)
+}

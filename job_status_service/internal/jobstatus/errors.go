@@ -11,7 +11,7 @@ import (
 	"job-status-service/internal/repository"
 )
 
-// abortError traduce erorile din repository in raspunsuri HTTP (ca abortError din JMS).
+// abortError traduce erorile din repository in raspunsuri HTTP
 func abortError(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, repository.ErrNotFound):

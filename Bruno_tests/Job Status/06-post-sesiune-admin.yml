@@ -1,0 +1,17 @@
+info:
+  name: "06. POST sesiune ca admin (403)"
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{status}}/sessions"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("403 Forbidden: notificarile sunt doar pentru maintainer (L1, Tabelul 2)", function () {
+          expect(res.getStatus()).to.equal(403);
+        });

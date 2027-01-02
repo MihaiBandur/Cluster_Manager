@@ -1,11 +1,11 @@
 info:
-  name: "02. GET scripturile active, cu detalii (isActive, verbose)"
+  name: "02. GET scripturile active, cu detalii (is_active, verbose)"
   type: http
   seq: 2
 
 http:
   method: GET
-  url: "{{api}}/computers/{{testComputerId}}/scripts?isActive=true&verbose=true"
+  url: "{{api}}/computers/{{testComputerId}}/scripts?is_active=true&verbose=true"
   auth: inherit
 
 runtime:

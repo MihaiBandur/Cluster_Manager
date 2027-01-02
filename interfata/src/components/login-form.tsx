@@ -1,3 +1,4 @@
+//pagina de login a interfetei
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { errorMessage, login } from '../auth.ts'
@@ -18,10 +19,10 @@ function LoginForm({notice, onLogin, onShowActivate}:LoginFormProps){
     const [busy, setBusy] = useState(false)
 
     const handleSubmit = async(e: SubmitEvent<HTMLFormElement>) =>{
-        e.preventDefault()
+        e.preventDefault() // evenimentul de trimitere al formularului blocheaza browser-ul sa trimita formuluarul pana apesi tu login
 
-        setError(null)
-        setBusy(true)
+        setError(null) // se sterge mesajul de eroare  de la cererea anterioaare
+        setBusy(true)// marcheaza ca cerere este deja in curs deci nu putem trimite de mai multe ori daca apasam logoin pe pagina
         try{
             onLogin(await(login(username, password)))
         }catch(err){
@@ -36,12 +37,12 @@ function LoginForm({notice, onLogin, onShowActivate}:LoginFormProps){
       {notice && <p className="notice">{notice}</p>}
       <label>
         Login name
-        <input value={username} autoComplete="username"
+        <input value={username}
                onChange={(e) => setUsername(e.target.value)} />
       </label>
       <label>
         Parola
-        <input type="password" value={password} autoComplete="current-password"
+        <input type="password" value={password}
                onChange={(e) => setPassword(e.target.value)} />
       </label>
       {error && <p className="error">{error}</p>}

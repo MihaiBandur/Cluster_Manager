@@ -12,19 +12,14 @@ import (
 	"job-management-service/internal/repository"
 )
 
-// Reguli pentru clustere (SP 1.2): toate calculatoarele dintr-un cluster au aceeasi configuratie,
-// adica aceleasi valori in id_script. De aceea:
-//   - un calculator poate fi intr-un singur cluster;
-//   - intra in cluster doar daca are aceleasi scripturi ca celelalte calculatoare de acolo (altfel 409);
-//   - scripturile unui calculator din cluster se schimba doar prin cluster (o cerere pe calculator: 409);
-//   - instalarea/revocarea pe cluster actualizeaza id_script la toate calculatoarele lui, intr-o tranzactie.
-
-// AddComputerToCluster adauga calculatorul in cluster (SP 1.3). created e false daca era deja acolo.
+// AddComputerToCluster adauga calculatorul in cluster created e false daca era deja acolo.
 func (s *Service) AddComputerToCluster(ctx context.Context, clusterID, computerID bson.ObjectID) (created bool, err error) {
 	err = s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
+
+		//verifcam daca clusrerul exista sau nu
 		cluster, err := s.clusters.Get(ctx, clusterID)
 		if err != nil {
-			return notFoundAs(err, "Clusterul cerut nu exista.")
+			return notFoundAs(err, "nu exista clusterul")
 		}
 		computer, err := s.computers.Get(ctx, computerID)
 		if err != nil {
@@ -33,7 +28,7 @@ func (s *Service) AddComputerToCluster(ctx context.Context, clusterID, computerI
 		current, err := s.clusters.FindByComputer(ctx, computerID)
 		switch {
 		case err == nil && current.ID == clusterID:
-			created = false // era deja aici: 204, fara alte verificari (PUT idempotent)
+			created = false // era deja aici cod  204
 			return nil
 		case err == nil:
 			return &ConflictError{Detail: "Calculatorul face deja parte din clusterul " + current.Nume + "; scoate-l intai de acolo."}
@@ -49,25 +44,27 @@ func (s *Service) AddComputerToCluster(ctx context.Context, clusterID, computerI
 	return created, err
 }
 
-// requireSameScripts: calculatorul intra in cluster doar cu aceeasi configuratie ca celelalte (SP 1.2).
-// Intr-un cluster gol, primul calculator aduce configuratia lui.
+// verifica dac un calcultoar poate fi adaugat intr-un cluster pe baza unui scripturilor
 func (s *Service) requireSameScripts(ctx context.Context, cluster model.Cluster, computer model.Computer) error {
+
 	if len(cluster.IDComp) == 0 {
+		//este okey deoarece clusterul respecctiv este gol si putem pune pe el orice calculator
 		return nil
 	}
-	// Toate au aceleasi scripturi, deci e suficient sa comparam cu unul dintre ele.
+
+	//extragem un calculator si pe baza acelui calculator vedem daca putem adauga sau nu
 	reference, err := s.computers.Get(ctx, cluster.IDComp[0])
 	if err != nil {
 		return err
 	}
 	if !sameIDs(reference.IDScript, computer.IDScript) {
 		return &ConflictError{Detail: "Calculatorul nu are aceleasi scripturi instalate ca celelalte calculatoare din clusterul " +
-			cluster.Nume + "; instaleaza sau revoca intai scripturile pe calculator, ca sa fie la fel."}
+			cluster.Nume + " instaleaza sau revoca intai scripturile pe calculator ca sa fie la fel."}
 	}
 	return nil
 }
 
-// sameIDs compara doua liste ca multimi (id_script nu are duplicate: se scrie cu $addToSet).
+// sameIDs compara doua liste
 func sameIDs(a, b []bson.ObjectID) bool {
 	if len(a) != len(b) {
 		return false
@@ -80,7 +77,7 @@ func sameIDs(a, b []bson.ObjectID) bool {
 	return true
 }
 
-// ClusterOfComputer intoarce clusterul din care face parte calculatorul; inCluster e false daca nu e in niciunul.
+// ClusterOfComputer intoarce clusterul din care face parte calculatorul, daca exista si eroare
 func (s *Service) ClusterOfComputer(ctx context.Context, computerID bson.ObjectID) (cluster model.Cluster, inCluster bool, err error) {
 	cluster, err = s.clusters.FindByComputer(ctx, computerID)
 	switch {
@@ -92,22 +89,22 @@ func (s *Service) ClusterOfComputer(ctx context.Context, computerID bson.ObjectI
 	return model.Cluster{}, false, err
 }
 
-// requireNoCluster: 409 daca acel calculator e intr-un cluster (SP 1.2: "o cerere de modificare a
-// proprietatii id_script pentru un singur calculator din cluster primeste raspunsul 409 Conflict").
+// ca sa vedem daca putem pune un script sau sa stergem un script pe un calculator
+//
+//	trebuie sa ne asigiram ca nu face parte dintr-un cluster
 func (s *Service) requireNoCluster(ctx context.Context, computerID bson.ObjectID) error {
-	cluster, inCluster, err := s.ClusterOfComputer(ctx, computerID)
+	cluster, exist, err := s.ClusterOfComputer(ctx, computerID)
 	if err != nil {
 		return err
 	}
-	if inCluster {
+	if exist {
 		return &ConflictError{Detail: "Calculatorul face parte din clusterul " + cluster.Nume +
 			"; scripturile lui se instaleaza si se revoca doar la nivelul clusterului."}
 	}
 	return nil
 }
 
-// InstallScriptOnCluster instaleaza scriptul pe toate calculatoarele din cluster, intr-o singura
-// tranzactie (SP 1.2). created e false daca scriptul era deja instalat peste tot.
+// functie care instaleaza un script pe un cluster de calculatoare
 func (s *Service) InstallScriptOnCluster(ctx context.Context, clusterID, scriptID bson.ObjectID) (created bool, err error) {
 	err = s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		created = false // tranzactia se poate relua: pornim de la zero de fiecare data
@@ -118,7 +115,7 @@ func (s *Service) InstallScriptOnCluster(ctx context.Context, clusterID, scriptI
 		if _, err := s.scripts.Get(ctx, scriptID); err != nil {
 			return notFoundAs(err, "Scriptul cerut nu exista.")
 		}
-		// Configuratia clusterului e cea a calculatoarelor lui; fara calculatoare nu are unde fi scrisa.
+		// verificam mai intai daca mai intai exista calculatoare in cluster
 		if len(cluster.IDComp) == 0 {
 			return &ConflictError{Detail: "Clusterul nu are niciun calculator; adauga intai calculatoare."}
 		}
@@ -134,7 +131,7 @@ func (s *Service) InstallScriptOnCluster(ctx context.Context, clusterID, scriptI
 	return created, err
 }
 
-// UninstallScriptFromCluster revoca scriptul de pe toate calculatoarele din cluster, intr-o tranzactie.
+// sterge scriptul de pe toate calculatoarele din cluster
 func (s *Service) UninstallScriptFromCluster(ctx context.Context, clusterID, scriptID bson.ObjectID) error {
 	return s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		cluster, err := s.clusters.Get(ctx, clusterID)
@@ -156,8 +153,6 @@ func (s *Service) UninstallScriptFromCluster(ctx context.Context, clusterID, scr
 	})
 }
 
-// clusterScriptIDs: scripturile instalate pe toate calculatoarele din cluster (doar pe acestea
-// se poate lansa un task pe cluster, SP 1.3). Un cluster fara calculatoare nu are scripturi.
 func (s *Service) clusterScriptIDs(ctx context.Context, cluster model.Cluster) ([]bson.ObjectID, error) {
 	computers, err := s.computers.GetMany(ctx, cluster.IDComp)
 	if err != nil || len(computers) == 0 {
@@ -170,7 +165,7 @@ func (s *Service) clusterScriptIDs(ctx context.Context, cluster model.Cluster) (
 	return ids, nil
 }
 
-// ClusterScripts: GET /clusters/{id}/scripts, cu filtrul optional ?isActive (ca la calculatoare).
+// intoarce scripturile de pe un cluster
 func (s *Service) ClusterScripts(ctx context.Context, identity auth.Identity, clusterID bson.ObjectID, isActive *bool, offset, limit int) ([]model.Script, int, error) {
 	cluster, err := s.GetCluster(ctx, identity, clusterID)
 	if err != nil {
@@ -188,7 +183,7 @@ func (s *Service) ClusterScripts(ctx context.Context, identity auth.Identity, cl
 	return page, total, nil
 }
 
-// ClusterScript: un script instalat pe cluster; 404 daca nu e instalat pe toate calculatoarele lui.
+// intoarce un script de pe un cluster
 func (s *Service) ClusterScript(ctx context.Context, identity auth.Identity, clusterID, scriptID bson.ObjectID) (model.Script, error) {
 	cluster, err := s.GetCluster(ctx, identity, clusterID)
 	if err != nil {
@@ -205,15 +200,15 @@ func (s *Service) ClusterScript(ctx context.Context, identity auth.Identity, clu
 	return script, notFoundAs(err, "Scriptul cerut nu exista.")
 }
 
-// RemoveComputerFromCluster elimina calculatorul din cluster (SP 1.3).
+// RemoveComputerFromCluster elimina calculatorul din cluster
 func (s *Service) RemoveComputerFromCluster(ctx context.Context, clusterID, computerID bson.ObjectID) error {
 	return s.tx.WithinTransaction(ctx, func(ctx context.Context) error {
 		removed, err := s.clusters.RemoveComputer(ctx, clusterID, computerID)
 		if err != nil {
-			return notFoundAs(err, "Clusterul cerut nu exista.")
+			return notFoundAs(err, "Clusterul cerut nu exista")
 		}
 		if !removed {
-			return &NotFoundError{Detail: "Calculatorul nu face parte din acest cluster."}
+			return &NotFoundError{Detail: "Calculatorul nu face parte din acest cluster"}
 		}
 		return nil
 	})
@@ -233,7 +228,7 @@ func (s *Service) ClusterComputers(ctx context.Context, identity auth.Identity, 
 	return page, total, nil
 }
 
-// ClusterComputer: un calculator din cluster; 404 daca nu face parte din el.
+// ClusterComputer un calculator din cluster; 404 daca nu face parte din el.
 func (s *Service) ClusterComputer(ctx context.Context, identity auth.Identity, clusterID, computerID bson.ObjectID) (model.Computer, error) {
 	cluster, err := s.GetCluster(ctx, identity, clusterID)
 	if err != nil {

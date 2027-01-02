@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{api}}/computers/{{testComputerId}}/users/{{testUserId}}"
+  url: "{{api}}/computers/{{testComputerId}}/users/{{maintainerUid}}"
   auth: inherit
 
 runtime:

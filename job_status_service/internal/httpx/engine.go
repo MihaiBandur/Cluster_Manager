@@ -25,6 +25,7 @@ func notFound(c *gin.Context) {
 func methodNotAllowed(c *gin.Context) {
 	AbortWithProblem(c, http.StatusMethodNotAllowed,
 		fmt.Sprintf("Metoda %s nu este permisa pe aceasta resursa.", c.Request.Method))
+
 }
 
 func recovery() gin.HandlerFunc {

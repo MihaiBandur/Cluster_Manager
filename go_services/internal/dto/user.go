@@ -27,6 +27,14 @@ func (r *UserRequest) ToModel(userName string) model.User {
 	return model.User{IDUserGRPC: r.UID(), UserName: userName}
 }
 
+type AssignmentRequest struct {
+	Username *string `json:"username"`
+}
+
+func (r *AssignmentRequest) Validate(v *httpx.Validation) {
+	requireText(v, "username", r.Username)
+}
+
 // este reprezentarea in format json a unui utilizator pentru o cerere http trimisa clientului
 type User struct {
 	ID          string       `json:"id"`

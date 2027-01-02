@@ -12,29 +12,39 @@ import (
 	"job-management-service/internal/model"
 )
 
-// Rutele de legatura (L3 2.1, saptamana 3; SP 1.3). Pentru fiecare legatura:
-//   GET    /a/{id}/b          lista, paginata
-//   GET    /a/{id}/b/{idB}    un element din lista; 404 daca nu e legat
-//   PUT    /a/{id}/b/{idB}    creeaza legatura: 201 daca e noua, 204 daca exista deja (idempotent)
-//   DELETE /a/{id}/b/{idB}    desface legatura: 204; resursele raman (doar legatura dispare)
-//
-// PUT nu are corp: adresa spune tot ce trebuie legat de ce.
-
 // ---------- scripturile unui calculator: /computers/:id/scripts ----------
 
 func computerScriptsPath(c *gin.Context) string {
 	return computersPath + "/" + c.Param("id") + "/scripts"
 }
 
-// listScripts: GET /computers/:id/scripts[?isActive=true|false][&verbose] (L3 2.1).
+// listScripts: GET /computers/:id/scripts[?isActive=true|false][&verbose]
 // Fara verbose, fiecare script apare doar cu id-ul si link-urile; cu verbose apar si numele
 // si caile de stocare.
+//
+// @Summary Scripturile instalate pe un calculator
+// @Security bearerAuth
+// @Param id path string true "Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param is_active query bool false "Doar scripturile active (true) sau doar cele inactive (false)"
+// @Param verbose query bool false "Cu ?verbose sau ?verbose=true, fiecare script apare complet; altfel doar id si _links"
+// @Param page query int false "Numarul paginii" minimum(1) maximum(2147483647) default(1)
+// @Param items_per_page query int false "Numarul de elemente pe pagina" minimum(1) maximum(100) default(10)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Id-ul sau parametrii din adresa nu sunt valizi"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Calculatorul nu este repartizat acestui maintainer"
+// @Failure 404 {object} httpx.Problem "Calculatorul nu exista"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} httpx.Collection[dto.Ref] "O pagina de scripturi; cu verbose, fiecare element are toate campurile din dto.Script"
+// @Router /api/manager/computers/{id}/scripts [get]
 func (h *computerHandler) listScripts(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
 		return
 	}
-	isActive, ok := httpx.QueryBool(c, "isActive")
+	isActive, ok := httpx.QueryBool(c, "is_active")
 	if !ok {
 		return
 	}
@@ -102,6 +112,20 @@ func scriptItems(scripts []model.Script, subPath string, verbose bool, identity 
 	return items
 }
 
+// @Summary Un script instalat pe un calculator
+// @Security bearerAuth
+// @Param id path string true "Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param scriptId path string true "Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Calculatorul nu este repartizat acestui maintainer"
+// @Failure 404 {object} httpx.Problem "Calculatorul nu exista sau nu are scriptul instalat"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} dto.Script "Scriptul"
+// @Router /api/manager/computers/{id}/scripts/{scriptId} [get]
 func (h *computerHandler) getScript(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -129,7 +153,7 @@ func (h *computerHandler) getScript(c *gin.Context) {
 }
 
 // installedScriptLinks: link-urile unui script instalat pe un calculator. Maintainerul primeste
-// in plus actiunea "run" (POST), care porneste rularea scriptului (SP 1.3).
+// in plus actiunea "run" (POST), care porneste rularea scriptului
 func installedScriptLinks(subPath string, scriptID bson.ObjectID, identity auth.Identity) httpx.Links {
 	links := relationLinks(subPath, scriptID, "script", scriptsPath, identity)
 	if identity.IsMaintainer() {
@@ -138,7 +162,24 @@ func installedScriptLinks(subPath string, scriptID bson.ObjectID, identity auth.
 	return links
 }
 
-// installScript: PUT /computers/:id/scripts/:scriptId (SP 1.3: "instaleaza un script").
+// installScript: PUT /computers/:id/scripts/:scriptId se instaleaza un script
+//
+// @Summary Instaleaza un script pe un calculator
+// @Security bearerAuth[admin]
+// @Param id path string true "Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param scriptId path string true "Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Doar administratorul are acces"
+// @Failure 404 {object} httpx.Problem "Calculatorul sau scriptul nu exista"
+// @Failure 409 {object} httpx.Problem "Calculatorul face parte dintr-un cluster: scriptul se instaleaza pe cluster"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 201 {object} dto.Script "Scriptul a fost instalat"
+// @Success 204 "Scriptul era deja instalat"
+// @Router /api/manager/computers/{id}/scripts/{scriptId} [put]
 func (h *computerHandler) installScript(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -157,7 +198,7 @@ func (h *computerHandler) installScript(c *gin.Context) {
 		c.Status(http.StatusNoContent)
 		return
 	}
-	// 201: intoarcem scriptul, vazut de pe calculator.
+
 	identity := auth.FromContext(c)
 	script, err := h.svc.ComputerScript(c.Request.Context(), identity, id, scriptID)
 	if err != nil {
@@ -167,7 +208,22 @@ func (h *computerHandler) installScript(c *gin.Context) {
 	c.JSON(http.StatusCreated, dto.NewScript(script, relationLinks(computerScriptsPath(c), scriptID, "script", scriptsPath, identity)))
 }
 
-// uninstallScript: DELETE /computers/:id/scripts/:scriptId (SP 1.3: "revoca un script").
+// uninstallScript: DELETE /computers/:id/scripts/:scriptId
+//
+// @Summary Revoca un script de pe un calculator
+// @Security bearerAuth[admin]
+// @Param id path string true "Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param scriptId path string true "Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Doar administratorul are acces"
+// @Failure 404 {object} httpx.Problem "Calculatorul nu exista sau nu are scriptul instalat"
+// @Failure 409 {object} httpx.Problem "Calculatorul face parte dintr-un cluster: scriptul se revoca de pe cluster"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Success 204 "Scriptul a fost revocat"
+// @Router /api/manager/computers/{id}/scripts/{scriptId} [delete]
 func (h *computerHandler) uninstallScript(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -184,21 +240,39 @@ func (h *computerHandler) uninstallScript(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// ---------- scripturile unui cluster: /clusters/:id/scripts ----------
-// Configuratia comuna a calculatoarelor din cluster (SP 1.2). PUT si DELETE se aplica tuturor
-// calculatoarelor lui, intr-o tranzactie; maintainerul primeste "run" pentru lansarea pe cluster.
+// scripturile unui cluster: /clusters/:id/scripts
+// configuratia comuna a calculatoarelor din cluster PUT si DELETE se aplica tuturor
+// calculatoarelor lui, intr-o tranzactie maintainerul primeste run pentru lansarea pe cluster.
 
 func clusterScriptsPath(c *gin.Context) string {
 	return clustersPath + "/" + c.Param("id") + "/scripts"
 }
 
 // listScripts: GET /clusters/:id/scripts[?isActive=true|false][&verbose], ca la calculatoare.
+//
+// @Summary Scripturile instalate pe un cluster
+// @Security bearerAuth
+// @Param id path string true "Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param is_active query bool false "Doar scripturile active (true) sau doar cele inactive (false)"
+// @Param verbose query bool false "Cu ?verbose sau ?verbose=true, fiecare script apare complet; altfel doar id si _links"
+// @Param page query int false "Numarul paginii" minimum(1) maximum(2147483647) default(1)
+// @Param items_per_page query int false "Numarul de elemente pe pagina" minimum(1) maximum(100) default(10)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Id-ul sau parametrii din adresa nu sunt valizi"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Clusterul nu este repartizat acestui maintainer"
+// @Failure 404 {object} httpx.Problem "Clusterul nu exista"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} httpx.Collection[dto.Ref] "O pagina de scripturi; cu verbose, fiecare element are toate campurile din dto.Script"
+// @Router /api/manager/clusters/{id}/scripts [get]
 func (h *clusterHandler) listScripts(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
 		return
 	}
-	isActive, ok := httpx.QueryBool(c, "isActive")
+	isActive, ok := httpx.QueryBool(c, "is_active")
 	if !ok {
 		return
 	}
@@ -221,6 +295,20 @@ func (h *clusterHandler) listScripts(c *gin.Context) {
 	c.JSON(http.StatusOK, body)
 }
 
+// @Summary Un script instalat pe un cluster
+// @Security bearerAuth
+// @Param id path string true "Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param scriptId path string true "Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Clusterul nu este repartizat acestui maintainer"
+// @Failure 404 {object} httpx.Problem "Clusterul nu exista sau nu are scriptul instalat"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} dto.Script "Scriptul"
+// @Router /api/manager/clusters/{id}/scripts/{scriptId} [get]
 func (h *clusterHandler) getScript(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -239,7 +327,24 @@ func (h *clusterHandler) getScript(c *gin.Context) {
 	c.JSON(http.StatusOK, dto.NewScript(script, installedScriptLinks(clusterScriptsPath(c), scriptID, identity)))
 }
 
-// installScript: PUT /clusters/:id/scripts/:scriptId -> 201 sau 204; 409 daca clusterul e gol.
+// installScript PUT /clusters/:id/scripts/:scriptId -> 201 sau 204 sau  409 daca clusterul e gol.
+//
+// @Summary Instaleaza un script pe toate calculatoarele unui cluster
+// @Security bearerAuth[admin]
+// @Param id path string true "Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param scriptId path string true "Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Doar administratorul are acces"
+// @Failure 404 {object} httpx.Problem "Clusterul sau scriptul nu exista"
+// @Failure 409 {object} httpx.Problem "Clusterul nu are niciun calculator"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 201 {object} dto.Script "Scriptul a fost instalat"
+// @Success 204 "Scriptul era deja instalat"
+// @Router /api/manager/clusters/{id}/scripts/{scriptId} [put]
 func (h *clusterHandler) installScript(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -268,6 +373,20 @@ func (h *clusterHandler) installScript(c *gin.Context) {
 }
 
 // uninstallScript: DELETE /clusters/:id/scripts/:scriptId -> 204 (revocare de pe tot clusterul).
+//
+// @Summary Revoca un script de pe toate calculatoarele unui cluster
+// @Security bearerAuth[admin]
+// @Param id path string true "Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param scriptId path string true "Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Doar administratorul are acces"
+// @Failure 404 {object} httpx.Problem "Clusterul nu exista sau nu are scriptul instalat"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Success 204 "Scriptul a fost revocat"
+// @Router /api/manager/clusters/{id}/scripts/{scriptId} [delete]
 func (h *clusterHandler) uninstallScript(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -290,6 +409,21 @@ func clusterComputersPath(c *gin.Context) string {
 	return clustersPath + "/" + c.Param("id") + "/computers"
 }
 
+// @Summary Calculatoarele unui cluster
+// @Security bearerAuth
+// @Param id path string true "Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param page query int false "Numarul paginii" minimum(1) maximum(2147483647) default(1)
+// @Param items_per_page query int false "Numarul de elemente pe pagina" minimum(1) maximum(100) default(10)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Id-ul sau parametrii de paginare nu sunt valizi"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Clusterul nu este repartizat acestui maintainer"
+// @Failure 404 {object} httpx.Problem "Clusterul nu exista"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} httpx.Collection[dto.Computer] "O pagina de calculatoare"
+// @Router /api/manager/clusters/{id}/computers [get]
 func (h *clusterHandler) listComputers(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -316,6 +450,20 @@ func (h *clusterHandler) listComputers(c *gin.Context) {
 	c.JSON(http.StatusOK, body)
 }
 
+// @Summary Un calculator din cluster
+// @Security bearerAuth
+// @Param id path string true "Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param computerId path string true "Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Clusterul nu este repartizat acestui maintainer"
+// @Failure 404 {object} httpx.Problem "Clusterul nu exista sau nu contine calculatorul"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} dto.Computer "Calculatorul"
+// @Router /api/manager/clusters/{id}/computers/{computerId} [get]
 func (h *clusterHandler) getComputer(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -336,6 +484,23 @@ func (h *clusterHandler) getComputer(c *gin.Context) {
 
 // addComputer: PUT /clusters/:id/computers/:computerId (SP 1.3: "adauga un calculator in cluster").
 // 409 daca acel calculator e deja in alt cluster sau are alte scripturi decat cele din cluster (SP 1.2).
+//
+// @Summary Adauga un calculator intr-un cluster
+// @Security bearerAuth[admin]
+// @Param id path string true "Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param computerId path string true "Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Doar administratorul are acces"
+// @Failure 404 {object} httpx.Problem "Clusterul sau calculatorul nu exista"
+// @Failure 409 {object} httpx.Problem "Calculatorul este in alt cluster sau nu are aceleasi scripturi ca acesta"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 201 {object} dto.Computer "Calculatorul a fost adaugat in cluster"
+// @Success 204 "Calculatorul era deja in cluster"
+// @Router /api/manager/clusters/{id}/computers/{computerId} [put]
 func (h *clusterHandler) addComputer(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {
@@ -364,6 +529,20 @@ func (h *clusterHandler) addComputer(c *gin.Context) {
 }
 
 // removeComputer: DELETE /clusters/:id/computers/:computerId (SP 1.3: "elimina un calculator din cluster").
+//
+// @Summary Elimina un calculator dintr-un cluster
+// @Security bearerAuth[admin]
+// @Param id path string true "Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Param computerId path string true "Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Un id din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Doar administratorul are acces"
+// @Failure 404 {object} httpx.Problem "Clusterul nu exista sau nu contine calculatorul"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Success 204 "Calculatorul a fost eliminat din cluster"
+// @Router /api/manager/clusters/{id}/computers/{computerId} [delete]
 func (h *clusterHandler) removeComputer(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {

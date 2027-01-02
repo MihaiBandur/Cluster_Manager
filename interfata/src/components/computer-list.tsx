@@ -1,3 +1,4 @@
+//ne defenim o functie prin care afisam informatiile necesare mai multor calculatoare
 import type { Computer } from '../types.ts'
 import ComputerInfo from './computer-info.tsx'
 

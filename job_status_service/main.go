@@ -6,6 +6,7 @@ import (
 
 	"github.com/joho/godotenv"
 
+	"job-status-service/api"
 	"job-status-service/internal/auth"
 	"job-status-service/internal/config"
 	"job-status-service/internal/httpx"
@@ -35,11 +36,17 @@ func main() {
 	defer db.Client().Disconnect(context.Background())
 	log.Printf("Stocare: MongoDB, baza %s de la %s", db.Name(), cfg.Mongo.Addr)
 
+	openAPI, err := api.JSON()
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	service := jobstatus.New(jobstatus.Dependencies{
 		Validator:      validator,
 		AllowedOrigins: cfg.AllowedOrigins,
 		Tasks:          mongodb.NewTaskRepository(db),
 		Users:          mongodb.NewUserRepository(db),
+		OpenAPI:        openAPI,
 	})
 	go service.Poll(context.Background())
 

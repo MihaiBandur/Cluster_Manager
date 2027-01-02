@@ -5,7 +5,13 @@ info:
 
 http:
   method: PUT
-  url: "{{api}}/computers/{{computer1Id}}/users/{{userId}}"
+  url: "{{api}}/computers/{{computer1Id}}/users/{{maintainerUid}}"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "{{process.env.MAINTAINER_USERNAME}}"
+      }
   auth:
     type: bearer
     token: "{{adminToken}}"

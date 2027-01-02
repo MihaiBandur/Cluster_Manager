@@ -28,7 +28,6 @@ type TaskResult struct {
 	Finished *time.Time    `bson:"finished"` // numele scris de executor; clientul primeste finished_at
 }
 
-// Starile unui task (SP, Tabelul 6).
 const (
 	TaskPending  = "pending"
 	TaskActive   = "active"

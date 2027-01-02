@@ -25,10 +25,10 @@ func abortError(c *gin.Context, err error) {
 	case errors.Is(err, repository.ErrNotFound):
 		httpx.AbortWithProblem(c, http.StatusNotFound, "Resursa ceruta nu exista.")
 	case errors.Is(err, service.ErrNotAssigned):
-		// L3 2.1: maintainerul vede doar resursele repartizate lui (RFC 9110, 15.5.4).
-		httpx.AbortWithProblem(c, http.StatusForbidden, "Resursa nu ti-a fost asignata.")
+		// maintainerul vede doar resursele repartizate lui
+		httpx.AbortWithProblem(c, http.StatusForbidden, "Resursa nu iti apartine.")
 	case errors.As(err, &duplicate):
-		// Constrangere de unicitate (L3 1.2: 409; RFC 9110, 15.5.10).
+		// Constrangere de unicitate
 		httpx.AbortWithFields(c, http.StatusConflict, "Exista deja o resursa cu aceeasi valoare.", []httpx.FieldError{{
 			Field:   duplicate.Field,
 			Message: "valoarea trebuie sa fie unica",

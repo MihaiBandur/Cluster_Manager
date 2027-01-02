@@ -1,3 +1,3 @@
-export const AUTH_URL: string = import.meta.env.VITE_AUTH_URL ?? 'https://localhost:8082'
-export const MANAGER_URL: string = import.meta.env.VITE_MANAGER_URL ?? 'https://localhost:8080'
-export const STATUS_URL: string = import.meta.env.VITE_STATUS_URL ?? 'https://localhost:8081'
+export const AUTH_URL: string = import.meta.env.VITE_AUTH_URL ?? 'https://localhost:8082' // adresa ulr ptr comunicarea cu serviciul de autentidicare 
+export const MANAGER_URL: string = import.meta.env.VITE_MANAGER_URL ?? 'https://localhost:8080' //  adresa ulr ptr comunicarea cu serviciul job-mamagement
+export const STATUS_URL: string = import.meta.env.VITE_STATUS_URL ?? 'https://localhost:8081' //  adresa ulr ptr  counicarea cu servicul job-status 

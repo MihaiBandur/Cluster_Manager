@@ -1,3 +1,4 @@
+//pagina de activare a unui cont de maintainer 
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { auth, errorMessage } from '../auth.ts'
@@ -38,17 +39,17 @@ function ActivateForm({ onActivated, onCancel }: ActivateFormProps) {
       <h2>Activare cont</h2>
       <label>
         Login name
-        <input value={username} autoComplete="username"
+        <input value={username}
                onChange={(e) => setUsername(e.target.value)} />
       </label>
       <label>
         Parola initiala
-        <input type="password" value={password} autoComplete="new-password"
+        <input type="password" value={password}
                onChange={(e) => setPassword(e.target.value)} />
       </label>
       <label>
         Confirmare parola
-        <input type="password" value={confirm} autoComplete="new-password"
+        <input type="password" value={confirm}
                onChange={(e) => setConfirm(e.target.value)} />
       </label>
       {error && <p className="error">{error}</p>}

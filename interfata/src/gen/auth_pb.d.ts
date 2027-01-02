@@ -124,11 +124,6 @@ export declare type CreateAccountRequest = Message<"auth.CreateAccountRequest"> 
    * @generated from field: string username = 2;
    */
   username: string;
-
-  /**
-   * @generated from field: auth.Role role = 3;
-   */
-  role: Role;
 };
 
 /**

@@ -215,8 +215,8 @@ class TestListUsers(GrpcTestCase):
 # ---------------------------------------------------------------- 3. AddAccount
 
 class TestAddAccount(GrpcTestCase):
-    def add(self, token, username, role=auth_pb2.MAINTAINER):
-        return _stub.AddAccount(auth_pb2.CreateAccountRequest(token=token, username=username, role=role))
+    def add(self, token, username):
+        return _stub.AddAccount(auth_pb2.CreateAccountRequest(token=token, username=username))
 
     def test_cont_nou_inactiv_fara_parola_cu_uuid7(self):
         username = new_username()
@@ -239,9 +239,8 @@ class TestAddAccount(GrpcTestCase):
     def test_username_gol(self):
         self.assertGrpcError(grpc.StatusCode.INVALID_ARGUMENT, self.add, admin_token(), "")
 
-    def test_rol_nespecificat(self):
-        self.assertGrpcError(grpc.StatusCode.INVALID_ARGUMENT, self.add,
-                             admin_token(), new_username(), auth_pb2.ROLE_UNSPECIFIED)
+    def test_username_doar_spatii(self):
+        self.assertGrpcError(grpc.StatusCode.INVALID_ARGUMENT, self.add, admin_token(), "   ")
 
     def test_maintainer_nu_poate_crea_conturi(self):
         username = new_username()

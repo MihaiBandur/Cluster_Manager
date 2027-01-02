@@ -15,9 +15,9 @@ type Task struct {
 	Target       ManagedRef   `json:"target"`
 	Date         time.Time    `json:"date"`
 	State        string       `json:"state"`
-	Status       string       `json:"status,omitempty"`
-	Message      string       `json:"message,omitempty"`
-	Results      []TaskResult `json:"results,omitempty"`
+	Status       string       `json:"status,omitempty" validate:"optional"`
+	Message      string       `json:"message,omitempty" validate:"optional"`
+	Results      []TaskResult `json:"results,omitempty" validate:"optional"`
 	Notification bool         `json:"notification"`
 	Links        httpx.Links  `json:"_links"`
 }

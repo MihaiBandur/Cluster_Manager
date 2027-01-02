@@ -5,7 +5,13 @@ info:
 
 http:
   method: PUT
-  url: "{{api}}/computers/{{testComputerId}}/users/{{testUserId}}"
+  url: "{{api}}/computers/{{testComputerId}}/users/{{maintainerUid}}"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "{{process.env.MAINTAINER_USERNAME}}"
+      }
   auth: inherit
 
 runtime:

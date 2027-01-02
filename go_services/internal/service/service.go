@@ -9,6 +9,7 @@ import (
 	"job-management-service/internal/repository"
 )
 
+// prin variabila Service putem face tot ce trebuie ea este folsote de handlere
 type Service struct {
 	tx        repository.Transactor
 	scripts   repository.ScriptRepository
@@ -20,7 +21,7 @@ type Service struct {
 	executor  executor.Dispatcher
 }
 
-// Config sunt dependentele serviciului; numele campurilor fac apelul usor de citit.
+// este folosita o singura data la pornirea serviciului doar ca sa initiliazam varibila service cu funcita new
 type Config struct {
 	Tx        repository.Transactor
 	Scripts   repository.ScriptRepository
@@ -45,12 +46,21 @@ func New(cfg Config) *Service {
 	}
 }
 
-// paginate intoarce pagina ceruta dintr-o lista deja filtrata, plus numarul total de elemente.
-// Listele de legaturi (scripturile unui calculator, resursele unui maintainer) sunt mici,
-// asa ca le filtram si paginam in serviciu, nu in interogarea MongoDB.
+// functie care intoarece nr total de elemente de pe o pagina
+// si elementele de pe pagina
 func paginate[T any](items []T, offset, limit int) ([]T, int) {
 	total := len(items)
-	start := min(offset, total)
-	end := min(start+limit, total)
+	var start int
+	if total < offset {
+		start = total
+	} else {
+		start = offset
+	}
+	var end int
+	if (start + limit) < total {
+		end = start + limit
+	} else {
+		end = total
+	}
 	return items[start:end], total
 }

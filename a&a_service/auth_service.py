@@ -73,18 +73,13 @@ class AuthService(auth_pb2_grpc.AuthServicer):
     def AddAccount(self, request, context):
         payload = self._require_admin(token=request.token, context=context)
         username = request.username
-        rol=request.role
-        if rol == password_module.ROLE_ADMIN:
-            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Doar un singur administrator este permis.")
-        if(len(username)) == 0 or len(username) > 255:
+        if username.strip() == "" or len(username) > 255:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "User-ul trebuie sa fie valid.")
-        if request.role != password_module.ROLE_MAINTAINER:
-            context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Se pot crea doar conturi cu rol de maintainer.")
         uid = uuid7()
-        is_added = db_connection.insert_user_in_db(uid=uid, username=username, rol=rol)
+        is_added = db_connection.insert_user_in_db(uid=uid, username=username, rol=password_module.ROLE_MAINTAINER)
         if is_added == False:
             context.abort(grpc.StatusCode.ALREADY_EXISTS, f"Deja exista cineva cu acest username {username}.")
-        logger.info("Cont creat: %s (rol %s) de adminul %s", username, rol, payload["sub"])
+        logger.info("Cont creat: %s de adminul %s", username, payload["sub"])
         return auth_pb2.CreateAccountResponse(uid=str(uid))
 
 

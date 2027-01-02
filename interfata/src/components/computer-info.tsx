@@ -1,3 +1,4 @@
+// defenim o functie in care afisam inforamtiile depsre un calculator
 import type { Computer } from '../types.ts'
 
 interface ComputerInfoProps {

@@ -32,7 +32,7 @@ func (r *userRepository) FindByGRPCID(ctx context.Context, uid string) (model.Us
 	return r.findOne(ctx, bson.D{{Key: "id_user_grpc", Value: uid}})
 }
 
-// ---------- task-uri ----------
+//colectia task in mongodb
 
 type taskRepository struct {
 	*collection[model.Task]
@@ -82,8 +82,7 @@ func taskFilter(f repository.TaskFilter) bson.D {
 	switch f.State {
 	case "":
 	case model.TaskPending:
-		// SP, Tabelul 6: un task fara state este pending. $in cu nil prinde si campul lipsa,
-		// exact ca filtrul executorului din student-kit.
+
 		filter = append(filter, bson.E{Key: "state", Value: bson.D{{Key: "$in", Value: bson.A{nil, model.TaskPending}}}})
 	default:
 		filter = append(filter, bson.E{Key: "state", Value: f.State})

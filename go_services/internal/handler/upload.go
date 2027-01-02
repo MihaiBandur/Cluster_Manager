@@ -26,7 +26,7 @@ func (h *scriptHandler) upload(c *gin.Context) {
 		return
 	}
 
-	// Id-ul il alegem inainte, pentru ca face parte din calea fisierului.
+	// Id-ul il alegem inainte pentru ca face parte din calea fisierului
 	id := bson.NewObjectID()
 	storePath, err := h.files.Save(id, upload.FileName, upload.Content)
 	if err != nil {
@@ -37,7 +37,7 @@ func (h *scriptHandler) upload(c *gin.Context) {
 	script := upload.ToModel(storePath)
 	script.ID = id
 	if _, err := h.repo.Replace(c.Request.Context(), script); err != nil {
-		h.files.Remove(storePath) // fara document, fisierul nu mai are rost
+		h.files.Remove(storePath) // fara document fisierul nu mai are rost
 		abortError(c, err)
 		return
 	}
@@ -47,8 +47,8 @@ func (h *scriptHandler) upload(c *gin.Context) {
 	c.JSON(http.StatusCreated, dto.NewScript(script, links))
 }
 
-// readScriptUpload citeste formularul in dto.ScriptUpload si il valideaza.
-// Daca cererea nu e acceptabila, raspunde cu eroarea potrivita si intoarce false.
+// readScriptUpload citeste formularul in dto.ScriptUpload si il valideaza
+// daca cererea nu e acceptabila raspunde cu eroarea potrivita si intoarce false
 func readScriptUpload(c *gin.Context) (dto.ScriptUpload, bool) {
 	var upload dto.ScriptUpload
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, dto.MaxScriptBytes+multipartOverhead)

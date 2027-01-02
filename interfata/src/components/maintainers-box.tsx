@@ -1,7 +1,8 @@
+//defenim tabelul in care poti sa vezi maintaneri de la un cluter sau calculator
 import { useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { ConnectError } from '@connectrpc/connect'
-import { expand, getAll, getJson, isUnauthorized, messageOf, send } from '../api.ts'
+import { expand, getJson, isUnauthorized, messageOf, send } from '../api.ts'
 import type { Collection } from '../api.ts'
 import { auth, errorMessage, isUnauthenticated } from '../auth.ts'
 import type { Session } from '../auth.ts'
@@ -18,25 +19,12 @@ interface MaintainersBoxProps {
   onUnauthenticated: () => void
 }
 
-const USERS = '/api/manager/users'
-
 function isSessionOver(e: unknown): boolean {
   return isUnauthorized(e) || isUnauthenticated(e)
 }
 
 function describe(e: unknown): string {
   return e instanceof ConnectError ? errorMessage(e) : messageOf(e)
-}
-
-
-async function jmsUserId(uid: string, token: string): Promise<string> {
-  const users = await getAll<User>(`${USERS}?items_per_page=100`, token)
-  const existing = users.find((user) => user.id_user_grpc === uid)
-  if (existing) return existing.id
-
-  const response = await send({ href: USERS, type: 'POST' }, token, { id_user_grpc: uid })
-  const created: User = await response.json()
-  return created.id
 }
 
 function MaintainersBox({ title, usersHref, session, onChanged, onClose, onUnauthenticated }: MaintainersBoxProps) {
@@ -82,12 +70,13 @@ function MaintainersBox({ title, usersHref, session, onChanged, onClose, onUnaut
 
   const handleAssign = async (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!add || !uid) return
+    const account = candidates.find((candidate) => candidate.uid === uid)
+    if (!add || !account) return
     setError(null)
     setBusy(true)
     try {
-      const userId = await jmsUserId(uid, session.token)
-      await send(expand(add, { userId }), session.token) 
+      // L3 2.1: uid-ul in adresa, numele in corp; documentul din users il creeaza JMS
+      await send(expand(add, { id_user_grpc: account.uid }), session.token, { username: account.username })
       setUid('')
       setReload((r) => r + 1)
       onChanged()

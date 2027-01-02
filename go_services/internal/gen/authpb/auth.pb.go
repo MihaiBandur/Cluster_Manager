@@ -327,7 +327,6 @@ type CreateAccountRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
 	Username      string                 `protobuf:"bytes,2,opt,name=username,proto3" json:"username,omitempty"`
-	Role          Role                   `protobuf:"varint,3,opt,name=role,proto3,enum=auth.Role" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -374,13 +373,6 @@ func (x *CreateAccountRequest) GetUsername() string {
 		return x.Username
 	}
 	return ""
-}
-
-func (x *CreateAccountRequest) GetRole() Role {
-	if x != nil {
-		return x.Role
-	}
-	return Role_ROLE_UNSPECIFIED
 }
 
 type CreateAccountResponse struct {
@@ -691,12 +683,10 @@ const file_auth_proto_rawDesc = "" +
 	"\x10ListUsersRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\">\n" +
 	"\x11ListUsersResponse\x12)\n" +
-	"\baccounts\x18\x01 \x03(\v2\r.auth.AccountR\baccounts\"h\n" +
+	"\baccounts\x18\x01 \x03(\v2\r.auth.AccountR\baccounts\"H\n" +
 	"\x14CreateAccountRequest\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1a\n" +
-	"\busername\x18\x02 \x01(\tR\busername\x12\x1e\n" +
-	"\x04role\x18\x03 \x01(\x0e2\n" +
-	".auth.RoleR\x04role\")\n" +
+	"\busername\x18\x02 \x01(\tR\busername\")\n" +
 	"\x15CreateAccountResponse\x12\x10\n" +
 	"\x03uid\x18\x01 \x01(\tR\x03uid\"L\n" +
 	"\x18DeactivateAccountRequest\x12\x14\n" +
@@ -761,27 +751,26 @@ var file_auth_proto_goTypes = []any{
 var file_auth_proto_depIdxs = []int32{
 	0,  // 0: auth.Account.role:type_name -> auth.Role
 	1,  // 1: auth.ListUsersResponse.accounts:type_name -> auth.Account
-	0,  // 2: auth.CreateAccountRequest.role:type_name -> auth.Role
-	0,  // 3: auth.ValidateTokenResponse.role:type_name -> auth.Role
-	2,  // 4: auth.Auth.Login:input_type -> auth.LoginRequest
-	4,  // 5: auth.Auth.ListUsers:input_type -> auth.ListUsersRequest
-	6,  // 6: auth.Auth.AddAccount:input_type -> auth.CreateAccountRequest
-	8,  // 7: auth.Auth.DeactivateAccount:input_type -> auth.DeactivateAccountRequest
-	9,  // 8: auth.Auth.ActivateAccount:input_type -> auth.ActivateAccountRequest
-	10, // 9: auth.Auth.ValidateToken:input_type -> auth.ValidateTokenRequest
-	12, // 10: auth.Auth.DestroyToken:input_type -> auth.DestroyTokenRequest
-	3,  // 11: auth.Auth.Login:output_type -> auth.LoginResponse
-	5,  // 12: auth.Auth.ListUsers:output_type -> auth.ListUsersResponse
-	7,  // 13: auth.Auth.AddAccount:output_type -> auth.CreateAccountResponse
-	13, // 14: auth.Auth.DeactivateAccount:output_type -> google.protobuf.Empty
-	13, // 15: auth.Auth.ActivateAccount:output_type -> google.protobuf.Empty
-	11, // 16: auth.Auth.ValidateToken:output_type -> auth.ValidateTokenResponse
-	13, // 17: auth.Auth.DestroyToken:output_type -> google.protobuf.Empty
-	11, // [11:18] is the sub-list for method output_type
-	4,  // [4:11] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	0,  // 2: auth.ValidateTokenResponse.role:type_name -> auth.Role
+	2,  // 3: auth.Auth.Login:input_type -> auth.LoginRequest
+	4,  // 4: auth.Auth.ListUsers:input_type -> auth.ListUsersRequest
+	6,  // 5: auth.Auth.AddAccount:input_type -> auth.CreateAccountRequest
+	8,  // 6: auth.Auth.DeactivateAccount:input_type -> auth.DeactivateAccountRequest
+	9,  // 7: auth.Auth.ActivateAccount:input_type -> auth.ActivateAccountRequest
+	10, // 8: auth.Auth.ValidateToken:input_type -> auth.ValidateTokenRequest
+	12, // 9: auth.Auth.DestroyToken:input_type -> auth.DestroyTokenRequest
+	3,  // 10: auth.Auth.Login:output_type -> auth.LoginResponse
+	5,  // 11: auth.Auth.ListUsers:output_type -> auth.ListUsersResponse
+	7,  // 12: auth.Auth.AddAccount:output_type -> auth.CreateAccountResponse
+	13, // 13: auth.Auth.DeactivateAccount:output_type -> google.protobuf.Empty
+	13, // 14: auth.Auth.ActivateAccount:output_type -> google.protobuf.Empty
+	11, // 15: auth.Auth.ValidateToken:output_type -> auth.ValidateTokenResponse
+	13, // 16: auth.Auth.DestroyToken:output_type -> google.protobuf.Empty
+	10, // [10:17] is the sub-list for method output_type
+	3,  // [3:10] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_auth_proto_init() }

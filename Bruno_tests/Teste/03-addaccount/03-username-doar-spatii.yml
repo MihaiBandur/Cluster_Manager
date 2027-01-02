@@ -1,5 +1,5 @@
 info:
-  name: "Rol nespecificat -> INVALID_ARGUMENT"
+  name: "Username doar din spatii -> INVALID_ARGUMENT"
   type: grpc
   seq: 3
 
@@ -13,8 +13,7 @@ grpc:
       message: |-
         {
           "token": "{{adminToken}}",
-          "username": "bruno_fara_rol",
-          "role": "ROLE_UNSPECIFIED"
+          "username": "   "
         }
   auth: inherit
 

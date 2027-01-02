@@ -42,6 +42,20 @@ func newNotificationHandler(store *sessionStore, h *hub, users repository.UserRe
 	}
 }
 
+// @Summary Deschide conexiunea WebSocket pentru notificari
+// @Description Cererea este un handshake WebSocket (RFC 6455). Dupa 101, serverul trimite cate un mesaj JSON
+// @Description la fiecare schimbare de stare a unui task, cu id, state, status si link-ul self.
+// @Param token path string true "Token-ul primit la crearea sesiunii"
+// @Produce application/problem+json
+// @Failure 403 {object} httpx.Problem "Originea cererii nu este permisa"
+// @Failure 404 {object} httpx.Problem "Sesiunea nu exista, a expirat sau a fost deja folosita"
+// @Failure 426 {object} httpx.Problem "Cererea nu este un handshake WebSocket"
+// @Header 426 {string} Upgrade "websocket"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce plain
+// @Failure 400 {string} string "Sec-WebSocket-Key sau Sec-WebSocket-Version lipseste ori nu este valid"
+// @Success 101 "Conexiunea WebSocket este deschisa"
+// @Router /api/status/sessions/{token} [get]
 func (h *notificationHandler) connect(c *gin.Context) {
 	if !websocket.IsWebSocketUpgrade(c.Request) {
 		c.Header("Upgrade", "websocket")

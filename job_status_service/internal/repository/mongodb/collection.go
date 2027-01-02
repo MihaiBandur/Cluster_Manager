@@ -27,7 +27,6 @@ func byID(id bson.ObjectID) bson.D {
 	}}
 }
 
-// listSorted: o pagina din documentele care se potrivesc cu filter, plus numarul lor total.
 func (c *collection[T]) listSorted(ctx context.Context, filter, sort bson.D, offset, limit int) ([]T, int, error) {
 	total, err := c.coll.CountDocuments(ctx, filter)
 	if err != nil {

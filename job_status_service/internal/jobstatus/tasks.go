@@ -27,6 +27,21 @@ type taskHandler struct {
 	users repository.UserRepository
 }
 
+// @Summary Lista task-urilor, cele mai noi primele; maintainerul le vede doar pe ale lui
+// @Security bearerAuth
+// @Param state query string false "Doar task-urile aflate in aceasta stare" enums(pending,active,finished)
+// @Param status query string false "Doar task-urile terminate cu acest rezultat" enums(succeeded,failed,partial,error)
+// @Param target_type query string false "Doar task-urile lansate pe un calculator sau pe un cluster" enums(computer,cluster)
+// @Param page query int false "Numarul paginii" minimum(1) maximum(2147483647) default(1)
+// @Param items_per_page query int false "Numarul de elemente pe pagina" minimum(1) maximum(100) default(10)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Filtrele sau parametrii de paginare nu sunt valizi"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} httpx.Collection[TaskSummary] "O pagina de task-uri, fara rezultatele rularii"
+// @Router /api/status/tasks [get]
 func (h *taskHandler) list(c *gin.Context) {
 	page, ok := httpx.ParsePage(c)
 	if !ok {
@@ -65,6 +80,19 @@ func (h *taskHandler) list(c *gin.Context) {
 	c.JSON(http.StatusOK, body)
 }
 
+// @Summary Un task, cu rezultatul de pe fiecare calculator
+// @Security bearerAuth
+// @Param id path string true "Id-ul task-ului (ObjectID, 24 de caractere hexazecimale)" minlength(24) maxlength(24)
+// @Produce application/problem+json
+// @Failure 400 {object} httpx.Problem "Id-ul din adresa nu este valid"
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Task-ul apartine altui utilizator"
+// @Failure 404 {object} httpx.Problem "Task-ul nu exista"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} Task "Task-ul"
+// @Router /api/status/tasks/{id} [get]
 func (h *taskHandler) get(c *gin.Context) {
 	id, ok := httpx.ParseID(c, "id")
 	if !ok {

@@ -12,42 +12,46 @@ import (
 	"job-management-service/internal/repository"
 )
 
-// scope este ce poate vedea utilizatorul curent (L3 2.1: un maintainer vede doar
-// calculatoarele si clusterele care i-au fost repartizate).
+// scope este ce poate vedea utilizatorul curent maintainer vede doar
+// calculatoarele si clusterele care i-au fost repartizate
 type scope struct {
-	all       bool // administratorul vede tot
-	computers []bson.ObjectID
+	all       bool            // variabila pusa ptr admin ca sa vada toate clusterele si calculatoarele
+	computers []bson.ObjectID //
 	clusters  []bson.ObjectID
 }
 
+// ne asiguram ca un user poate sa vada sau nu un calculator
 func (s scope) canSeeComputer(id bson.ObjectID) bool {
 	return s.all || slices.Contains(s.computers, id)
 }
-func (s scope) canSeeCluster(id bson.ObjectID) bool { return s.all || slices.Contains(s.clusters, id) }
 
-// scopeOf calculeaza ce vede utilizatorul:
-//   - adminul vede tot;
-//   - un maintainer vede calculatoarele si clusterele din id_comp_clust-ul documentului sau
-//     si, in plus, calculatoarele din clusterele asignate lui (cine gestioneaza un cluster
-//     gestioneaza si calculatoarele din el).
-//
-// Legatura dintre token si documentul din MongoDB e uid-ul: identity.UID == user.id_user_grpc.
+// ne asiguram ca un user poate sa vada sau nu un cluster
+func (s scope) canSeeCluster(id bson.ObjectID) bool {
+	return s.all || slices.Contains(s.clusters, id)
+}
+
+// scopeOf indica ce vede utilizatorul in funcite de rolul sau admin sau maintaner
+
 func (s *Service) scopeOf(ctx context.Context, identity auth.Identity) (scope, error) {
+	// daca esti admin poti sa vezi tot
 	if identity.IsAdmin() {
 		return scope{all: true}, nil
 	}
+	// vedem daca este maintaner
 	user, err := s.users.FindByGRPCID(ctx, identity.UID)
+	// ne asiguram daca exista in baza de date a serviciul a&a_service
 	if errors.Is(err, repository.ErrNotFound) {
 		return scope{}, nil // maintainer care nu a fost adaugat in /users: nu vede nimic
 	}
 	if err != nil {
 		return scope{}, err
 	}
-
+	// daca exista ii aratam calculatoarele si clusterele pe care le detine
 	var result scope
 	for _, ref := range user.IDCompClust {
 		switch ref.Tip {
 		case model.TipCalculator:
+			// este posibil ca unele calculaotare sa nu fie in clustere si sa fie singure
 			result.computers = appendUnique(result.computers, ref.ID)
 		case model.TipCluster:
 			result.clusters = appendUnique(result.clusters, ref.ID)
@@ -57,6 +61,7 @@ func (s *Service) scopeOf(ctx context.Context, identity auth.Identity) (scope, e
 	if err != nil {
 		return scope{}, err
 	}
+	// acum luam calculatoarele care se afla in clustere
 	for _, cluster := range clusters {
 		for _, computerID := range cluster.IDComp {
 			result.computers = appendUnique(result.computers, computerID)
@@ -72,7 +77,7 @@ func appendUnique(ids []bson.ObjectID, id bson.ObjectID) []bson.ObjectID {
 	return append(ids, id)
 }
 
-// ListComputers: adminul primeste pagina direct din baza; maintainerul doar calculatoarele lui.
+// afiseaza calculatoarele in pagina in functie de rolul pe care il ca user
 func (s *Service) ListComputers(ctx context.Context, identity auth.Identity, offset, limit int) ([]model.Computer, int, error) {
 	visible, err := s.scopeOf(ctx, identity)
 	if err != nil {
@@ -89,7 +94,6 @@ func (s *Service) ListComputers(ctx context.Context, identity auth.Identity, off
 	return page, total, nil
 }
 
-// GetComputer: 404 daca nu exista, 403 daca exista dar nu e asignat maintainerului.
 func (s *Service) GetComputer(ctx context.Context, identity auth.Identity, id bson.ObjectID) (model.Computer, error) {
 	computer, err := s.computers.Get(ctx, id)
 	if err != nil {

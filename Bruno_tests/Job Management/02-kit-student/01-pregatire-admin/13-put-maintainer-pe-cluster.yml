@@ -5,7 +5,13 @@ info:
 
 http:
   method: PUT
-  url: "{{api}}/clusters/{{clusterId}}/users/{{userId}}"
+  url: "{{api}}/clusters/{{clusterId}}/users/{{maintainerUid}}"
+  body:
+    type: json
+    data: |-
+      {
+        "username": "{{process.env.MAINTAINER_USERNAME}}"
+      }
   auth:
     type: bearer
     token: "{{adminToken}}"

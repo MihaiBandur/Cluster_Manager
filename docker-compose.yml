@@ -71,15 +71,11 @@ services:
       - "127.0.0.1:27018:27017"
     volumes:
       - ./db/mongodb-init:/docker-entrypoint-initdb.d
-    # mode=1777: imaginea ruleaza MongoDB ca utilizator obisnuit (nu root), iar tmpfs se creeaza
-    # implicit doar cu drept de scriere pentru root.
     tmpfs:
       - /data/db:mode=1777
       - /data/configdb:mode=1777
     restart: unless-stopped
 
-  # A&A Services (gRPC). Ruleaza fie aici, fie local cu "python auth_service.py",
-  # nu amandoua deodata: folosesc acelasi port.
   auth:
     build: ./a&a_service
     environment:
@@ -96,7 +92,7 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME}
       ADMIN_PASSWORD_FILE: /run/secrets/admin_password
     ports:
-      - "127.0.0.1:50051:50051" # pentru cererile gRPC din Bruno, de pe calculatorul tau
+      - "127.0.0.1:50051:50051" 
       - "127.0.0.1:8082:8082"
     secrets: [tls_cert, tls_key, mariadb_password, admin_password, secret_key]
     volumes:
@@ -108,11 +104,9 @@ services:
     networks: [auth-db, services]
     init: true
 
-  # RESTful Job Management Service (Go) + executorul SSH din student-kit, in acelasi container
-  # (asa cere kit-ul). Ruleaza fie aici, fie local cu "go run ." (atunci fara executor: mock).
   job-management:
     build:
-      context: .   # radacina: imaginea are nevoie si de student-kit/rest-service/ssh-executor
+      context: .   
       dockerfile: go_services/Dockerfile
     environment:
       MONGO_ADDR: mongodb:27017
@@ -121,14 +115,13 @@ services:
       MONGO_APP_PASSWORD_FILE: /run/secrets/mongo_app_password
       AUTH_GRPC_ADDR: auth:50051
       SCRIPTS_DIR: /var/lib/lab-manager/scripts
-      # SP 1.3: canalul catre executor si link-ul catre Job Status Service; daca lipseste
-      # oricare, task-urile sunt mock. JOB_STATUS_URL e adresa viitorului Job Status Service.
       IPC_SOCKET_PATH: /run/lab-manager/ipc/executor.sock
       JOB_STATUS_URL: ${JOB_STATUS_URL:-https://localhost:8081}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://localhost:5173,https://localhost:8443}
       TLS_CERT_FILE: /run/secrets/tls_cert
       TLS_KEY_FILE: /run/secrets/tls_key
       JOBS_COLLECTION: tasks
+      MAX_OUTPUT_BYTES: "65536"                           
       LOG_FILE: /logs/job_management.log
     ports:
       - "127.0.0.1:8080:8080"
@@ -153,7 +146,6 @@ services:
     networks: [jobs-db, services, lab-net]
     init: true
 
-  # RESTful Job Status Service (Go): istoricul task-urilor si notificarile prin WebSocket.
   job-status:
     build: ./job_status_service
     environment:
@@ -193,9 +185,6 @@ services:
     restart: unless-stopped
 
 
-
-
-  # Genereaza o singura data perechea de chei SSH a executorului (student-kit).
   lab-ssh-key-init:
     build: ./student-kit/lab-node
     entrypoint: ["/init-executor-key.sh"]
@@ -277,12 +266,10 @@ secrets:
   secret_key:
     file: ./secrets/secret_key
 
-# Fiecare serviciu vede doar ce ii trebuie: bazele de date sunt accesibile doar serviciului
-# care le foloseste, iar serviciile vorbesc intre ele prin reteaua "services".
 networks:
-  auth-db:   # MariaDB <-> A&A Services
-  jobs-db:   # MongoDB <-> Job Management Service
-  services:  # A&A Services <-> Job Management Service (gRPC)
+  auth-db:   #  o retea intre MariaDB si a&a Services
+  jobs-db:   #  o retea intre MongoDB si Job Management Service
+  services:  # o retea intre A&A Services  Job Management Service (gRPC)
   # Reteaua laboratorului: doar masinile si containerul executorului. internal: fara iesire
   # spre exterior. IP-urile fixe sunt cele pe care le inregistrezi la POST /computers.
   lab-net:

@@ -77,6 +77,17 @@ type sessionHandler struct {
 	store *sessionStore
 }
 
+// @Summary Creeaza o sesiune de notificare
+// @Security bearerAuth[maintainer]
+// @Produce application/problem+json
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure 403 {object} httpx.Problem "Doar maintainerul primeste notificari"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 201 {object} Session "Sesiunea; token-ul este valabil un minut si se foloseste o singura data"
+// @Header 201 {string} Location "Adresa la care se deschide conexiunea WebSocket"
+// @Router /api/status/sessions [post]
 func (h *sessionHandler) create(c *gin.Context) {
 	token, expires := h.store.create(auth.FromContext(c))
 	href := sessionsPath + "/" + token

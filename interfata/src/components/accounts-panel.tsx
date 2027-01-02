@@ -1,8 +1,8 @@
+//pagina in care adminul vede maintaineri si in care poate creea sau dezavtica contul unui maintaner
 import { useEffect, useState } from 'react'
 import type { SubmitEvent } from 'react'
 import { auth, errorMessage, isUnauthenticated, roleName } from '../auth.ts'
 import type { Session } from '../auth.ts'
-import { Role } from '../gen/auth_pb.js'
 import type { Account } from '../gen/auth_pb.js'
 
 interface AccountsPanelProps {
@@ -11,8 +11,9 @@ interface AccountsPanelProps {
 }
 
 function AccountsPanel({session, onUnauthenticated}: AccountsPanelProps){
-    const [accounts, setAccounts] = useState<Account[] | null>(null) // null = inca se incarca
-    const [reload, setReload] = useState(0) // creste dupa fiecare modificare: lista se reciteste
+    const [accounts, setAccounts] = useState<Account[] | null>(null) // null, deoarece poate  inca se incarca
+    const [reload, setReload] = useState(0) // creste dupa fiecare modificare: lista se reciteste, nu exista o moficare 
+    // facuta de user si de asta modificam la fiecare activare dezactivare
     const [newUsername, setNewUsername] = useState('')
     const [error, setError] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
@@ -42,7 +43,7 @@ function AccountsPanel({session, onUnauthenticated}: AccountsPanelProps){
     setBusy(true)
     try {
       // Doar numele de utilizator; rolul este intotdeauna maintainer (SP 1.1, pct. 4).
-      await auth.addAccount({ token: session.token, username: newUsername.trim(), role: Role.MAINTAINER })
+      await auth.addAccount({ token: session.token, username: newUsername.trim() })
       setNewUsername('')
       setReload((r) => r + 1)
     } catch (err) {
@@ -52,7 +53,6 @@ function AccountsPanel({session, onUnauthenticated}: AccountsPanelProps){
     }
   }
     const handleDeactivate = async (username: string) => {
-    // Dezactivarea e definitiva (SP 1.1, pct. 5), asa ca cerem confirmare.
     if (!window.confirm(`Dezactivezi definitiv contul ${username}?`)) return
     setError(null)
     try {

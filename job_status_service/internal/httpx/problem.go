@@ -12,9 +12,9 @@ type Problem struct {
 	Type     string       `json:"type"`
 	Title    string       `json:"title"`
 	Status   int          `json:"status"`
-	Detail   string       `json:"detail,omitempty"`
-	Instance string       `json:"instance,omitempty"`
-	Errors   []FieldError `json:"errors,omitempty"`
+	Detail   string       `json:"detail,omitempty" validate:"optional"`
+	Instance string       `json:"instance,omitempty" validate:"optional"`
+	Errors   []FieldError `json:"errors,omitempty" validate:"optional"`
 }
 
 type FieldError struct {

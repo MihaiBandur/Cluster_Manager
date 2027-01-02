@@ -11,9 +11,9 @@ export interface Computer {
     self: Link
     parent: Link
     scripts: Link
-    users?: Link // admin
-    edit?: Link // admin
-    delete?: Link // admin
+    users?: Link // admin: link pentru admin in care vede users pentru un calculator
+    edit?: Link // admin poate modifica un calculator
+    delete?: Link // admin poate sterge un calculator
   }
 }
 
@@ -26,9 +26,9 @@ export interface Script {
   _links: {
     self: Link
     parent: Link
-    script?: Link // in /computers/{id}/scripts si /clusters/{id}/scripts: legatura catre /scripts/{id}
-    edit?: Link // admin
-    delete?: Link // admin; in sub-colectii inseamna revocarea (dezinstalarea)
+    script?: Link // poti sa vezi prezenta unui script printr-un calculator sau cluster
+    edit?: Link // admin; poate modifica un script 
+    delete?: Link // admin: dezinstalarea unui script
     run?: Link // maintainer: lansarea unui task
   }
 }
@@ -47,7 +47,7 @@ export interface User {
   }
 }
 
-// Un cluster (SP, Tabelul 4). Scripturile lui sunt configuratia comuna a calculatoarelor din el.
+// Un cluster Scripturile lui sunt configuratia comuna a calculatoarelor din el.
 export interface Cluster {
   id: string
   nume: string
@@ -58,16 +58,16 @@ export interface Cluster {
     parent: Link
     computers: Link
     scripts: Link
-    users?: Link // admin
-    edit?: Link // admin
-    delete?: Link // admin
-    run?: Link // maintainer: sablon POST .../scripts/{scriptId}/tasks
+    users?: Link // admin: poate sa vada utilizatori pe un cluster
+    edit?: Link // admin: poate moddifica un cluster
+    delete?: Link // admin: poate sterge un cluster
+    run?: Link // maintainer: poate rula un task pe un clster
   }
 }
 
-// ---------- Job Status Service (SP 1.4) ----------
+//Tipuri de date ptr JOB-Status
 
-// Un task din lista (fara results): GET /api/status/tasks.
+//Ca sa vedem cum arata istoria task-urilor rulate pe calculaotorelr/clusterele noastre
 export interface TaskSummary {
   id: string
   user_name: string
@@ -77,7 +77,7 @@ export interface TaskSummary {
   _links: { self: Link; parent: Link }
 }
 
-// Rezultatul pe un calculator tinta, scris de executor (SP, Tabelul 6).
+// Rezultatul pe un calculator
 export interface TaskResult {
   id_comp: string
   exit_code: number | null // null: scriptul a fost oprit (timeout) sau nu a pornit
@@ -86,15 +86,15 @@ export interface TaskResult {
   finished_at: string | null
 }
 
-// Un singur task, cu rezultatele: GET pe link-ul self (sau pe Location de la lansare).
+// Un singur task, cu rezultatele:
 export interface Task extends TaskSummary {
   id_script: string
-  date?: string // ultima schimbare a starii (scrisa de JMS la creare, apoi de executor)
+  date?: string 
   message?: string
   results: TaskResult[]
 }
 
-// Mesajul primit prin WebSocket: doar starea si link-ul self (SP 1.4), fara iesirea scriptului.
+// Mesajul primit prin WebSocket doar starea si link-ul self fara iesirea scriptului.
 export interface TaskNotification {
   id: string
   state: TaskSummary['state']

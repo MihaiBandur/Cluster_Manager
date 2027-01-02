@@ -13,8 +13,7 @@ grpc:
       message: |-
         {
           "token": "x.y.z",
-          "username": "bruno_token_corupt",
-          "role": "MAINTAINER"
+          "username": "bruno_token_corupt"
         }
   auth: inherit
 

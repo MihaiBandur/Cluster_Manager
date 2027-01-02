@@ -53,48 +53,47 @@ func (s *Service) LaunchOnCluster(ctx context.Context, identity auth.Identity, c
 	return s.launch(ctx, identity, model.ManagedRef{ID: clusterID, Tip: model.TipCluster}, script)
 }
 
-// runnableScript intoarce scriptul daca exista (altfel 404) si e activ (altfel 409).
+// runnableScript intoarce scriptul daca exista si e activ
 func (s *Service) runnableScript(ctx context.Context, scriptID bson.ObjectID) (model.Script, error) {
+	//verficam daca scriptul exista
 	script, err := s.scripts.Get(ctx, scriptID)
 	if err != nil {
 		return model.Script{}, notFoundAs(err, "Scriptul cerut nu exista.")
 	}
+	// verificam daca scriptul este activ
 	if !script.IsActive {
-		// Executorul ruleaza doar scripturi active (SP, Tabelul 5: lipsa lui is_active = inactiv).
 		return model.Script{}, &ConflictError{Detail: "Scriptul nu este activ (is_active: false)."}
 	}
 	return script, nil
 }
 
-// launch creeaza task-ul (pending) si anunta executorul prin socket (student-kit/README.md).
+// launch creeaza task-ul (pending) si anunta executorul.
 func (s *Service) launch(ctx context.Context, identity auth.Identity, target model.ManagedRef, script model.Script) (model.Task, error) {
 	// Daca maintainerul vede tinta, are un document in /users (altfel nu ar vedea nimic).
 	user, err := s.users.FindByGRPCID(ctx, identity.UID)
 	if err != nil {
 		return model.Task{}, notFoundAs(err, "Utilizatorul nu este inregistrat in /users.")
 	}
-
+	//cream obiectul de tip task la noi in proiect
 	task := model.Task{
 		IDUser:   user.ID,
 		IDScript: script.ID,
 		Target:   target,
-		// MongoDB pastreaza datele cu precizie de milisecunda; rotunjim inainte de salvare, ca
-		// raspunsul de acum sa fie identic cu ce se citeste ulterior din baza.
-		Date:  time.Now().UTC().Truncate(time.Millisecond),
-		State: model.TaskPending,
+		Date:     time.Now().UTC().Truncate(time.Millisecond),
+		State:    model.TaskPending,
 	}
+
+	// daca rulam cu task-uri simulate
 	if s.executor.Mock() {
 		task.State, task.Status = model.TaskFinished, mockStatus
 		return s.tasks.Create(ctx, task)
 	}
-
+	// cream task-ul, adica il putem in baza de date
 	task, err = s.tasks.Create(ctx, task)
 	if err != nil {
 		return model.Task{}, err
 	}
-	// Pe socket trimitem doar id-ul. Daca mesajul se pierde (executor oprit sau repornit),
-	// task-ul ramane pending si executorul il gaseste la urmatoarea scanare (la 10 s), deci
-	// raspundem tot 202: cererea a fost acceptata si va fi rulata.
+	//rulam task-ul
 	if err := s.executor.Run(ctx, task.ID.Hex()); err != nil {
 		log.Printf("task %s: executorul nu a fost anuntat (il va gasi la scanare): %v", task.ID.Hex(), err)
 	}

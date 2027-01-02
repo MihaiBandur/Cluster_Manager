@@ -11,7 +11,7 @@ type ScriptRequest struct {
 	Name      *string `json:"name"`
 	StorePath *string `json:"store_path"`
 	StoreComp *string `json:"store_comp"`
-	IsActive  *bool   `json:"is_active"`
+	IsActive  *bool   `json:"is_active" validate:"optional"`
 }
 
 func (r *ScriptRequest) Validate(v *httpx.Validation) {

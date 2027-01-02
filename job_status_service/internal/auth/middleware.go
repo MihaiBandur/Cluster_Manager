@@ -18,7 +18,7 @@ func Middleware(validator TokenValidator) gin.HandlerFunc {
 		token, ok := bearerToken(c.GetHeader("Authorization"))
 		if !ok {
 			c.Header("WWW-Authenticate", "Bearer")
-			httpx.AbortWithProblem(c, http.StatusUnauthorized, "Lipseste header-ul Authorization: Bearer <token>.")
+			httpx.AbortWithProblem(c, http.StatusUnauthorized, "Lipseste header-ul Authorization.")
 			return
 		}
 
@@ -27,10 +27,9 @@ func Middleware(validator TokenValidator) gin.HandlerFunc {
 		case err == nil:
 			c.Set(identityKey, identity)
 			c.Set(httpx.UserKey, identity.Role.String()+" "+identity.UID)
-			c.Next()
 		case errors.Is(err, ErrInvalidToken):
 			c.Header("WWW-Authenticate", `Bearer error="invalid_token"`)
-			httpx.AbortWithProblem(c, http.StatusUnauthorized, "Token-ul este invalid, expirat sau revocat.")
+			httpx.AbortWithProblem(c, http.StatusUnauthorized, "Token-ul este invalid")
 		case errors.Is(err, ErrUnavailable):
 			log.Printf("autentificare: %v", err)
 			httpx.AbortWithProblem(c, http.StatusServiceUnavailable, "Serviciul de autentificare nu este disponibil momentan.")
@@ -41,16 +40,23 @@ func Middleware(validator TokenValidator) gin.HandlerFunc {
 	}
 }
 
+func RequireMaintainer() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !FromContext(c).IsMaintainer() {
+			httpx.AbortWithProblem(c, http.StatusForbidden, "Operatia este permisa doar maintainerilor.")
+			return
+		}
+		c.Next()
+	}
+}
 func FromContext(c *gin.Context) Identity {
 	value, _ := c.Get(identityKey)
 	identity, _ := value.(Identity)
 	return identity
 }
 
-// bearerToken extrage token-ul din "Bearer <token>".
 func bearerToken(header string) (string, bool) {
 	scheme, token, found := strings.Cut(header, " ")
-	// Numele schemei nu tine cont de majuscule (RFC 9110, sec. 11.1).
 	if !found || !strings.EqualFold(scheme, "Bearer") {
 		return "", false
 	}

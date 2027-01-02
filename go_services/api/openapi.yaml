@@ -1,79 +1,3415 @@
-openapi: 3.1.0
+components:
+  schemas:
+    dto.AssignmentRequest:
+      properties:
+        username:
+          type: string
+      required:
+      - username
+      type: object
+    dto.Cluster:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        id:
+          type: string
+        id_comp:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        id_users:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        nume:
+          type: string
+      required:
+      - _links
+      - id
+      - id_comp
+      - id_users
+      - nume
+      type: object
+    dto.ClusterRequest:
+      properties:
+        nume:
+          type: string
+      required:
+      - nume
+      type: object
+    dto.Computer:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        IP:
+          type: string
+        hostname:
+          type: string
+        id:
+          type: string
+        id_script:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+        id_users:
+          items:
+            type: string
+          type: array
+          uniqueItems: false
+      required:
+      - IP
+      - _links
+      - id
+      - id_script
+      - id_users
+      type: object
+    dto.ComputerRequest:
+      properties:
+        IP:
+          type: string
+        hostname:
+          type: string
+      required:
+      - IP
+      type: object
+    dto.ManagedRef:
+      properties:
+        id:
+          type: string
+        tip:
+          type: string
+      required:
+      - id
+      - tip
+      type: object
+    dto.Ref:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        id:
+          type: string
+      required:
+      - _links
+      - id
+      type: object
+    dto.Root:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+      required:
+      - _links
+      type: object
+    dto.Script:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        id:
+          type: string
+        is_active:
+          type: boolean
+        name:
+          type: string
+        store_comp:
+          type: string
+        store_path:
+          type: string
+      required:
+      - _links
+      - id
+      - is_active
+      - name
+      - store_comp
+      - store_path
+      type: object
+    dto.ScriptRequest:
+      properties:
+        is_active:
+          type: boolean
+        name:
+          type: string
+        store_comp:
+          type: string
+        store_path:
+          type: string
+      required:
+      - name
+      - store_comp
+      - store_path
+      type: object
+    dto.Task:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        date:
+          type: string
+        id:
+          type: string
+        id_script:
+          type: string
+        id_user:
+          type: string
+        message:
+          type: string
+        notification:
+          type: boolean
+        results:
+          items:
+            $ref: '#/components/schemas/dto.TaskResult'
+          type: array
+          uniqueItems: false
+        state:
+          type: string
+        status:
+          type: string
+        target:
+          $ref: '#/components/schemas/dto.ManagedRef'
+      required:
+      - _links
+      - date
+      - id
+      - id_script
+      - id_user
+      - notification
+      - state
+      - target
+      type: object
+    dto.TaskResult:
+      properties:
+        exit_code:
+          type: integer
+        finished_at:
+          type: string
+        id_comp:
+          type: string
+        stderr:
+          type: string
+        stdout:
+          type: string
+      required:
+      - exit_code
+      - finished_at
+      - id_comp
+      - stderr
+      - stdout
+      type: object
+    dto.User:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        id:
+          type: string
+        id_comp_clust:
+          items:
+            $ref: '#/components/schemas/dto.ManagedRef'
+          type: array
+          uniqueItems: false
+        id_user_grpc:
+          type: string
+        userName:
+          type: string
+      required:
+      - _links
+      - id
+      - id_comp_clust
+      - id_user_grpc
+      - userName
+      type: object
+    dto.UserRequest:
+      properties:
+        id_user_grpc:
+          type: string
+      required:
+      - id_user_grpc
+      type: object
+    httpx.Collection-dto_Cluster:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        items:
+          items:
+            $ref: '#/components/schemas/dto.Cluster'
+          type: array
+          uniqueItems: false
+        items_per_page:
+          type: integer
+        page:
+          type: integer
+        total_items:
+          type: integer
+      required:
+      - _links
+      - items
+      - items_per_page
+      - page
+      - total_items
+      type: object
+    httpx.Collection-dto_Computer:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        items:
+          items:
+            $ref: '#/components/schemas/dto.Computer'
+          type: array
+          uniqueItems: false
+        items_per_page:
+          type: integer
+        page:
+          type: integer
+        total_items:
+          type: integer
+      required:
+      - _links
+      - items
+      - items_per_page
+      - page
+      - total_items
+      type: object
+    httpx.Collection-dto_Ref:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        items:
+          items:
+            $ref: '#/components/schemas/dto.Ref'
+          type: array
+          uniqueItems: false
+        items_per_page:
+          type: integer
+        page:
+          type: integer
+        total_items:
+          type: integer
+      required:
+      - _links
+      - items
+      - items_per_page
+      - page
+      - total_items
+      type: object
+    httpx.Collection-dto_Script:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        items:
+          items:
+            $ref: '#/components/schemas/dto.Script'
+          type: array
+          uniqueItems: false
+        items_per_page:
+          type: integer
+        page:
+          type: integer
+        total_items:
+          type: integer
+      required:
+      - _links
+      - items
+      - items_per_page
+      - page
+      - total_items
+      type: object
+    httpx.Collection-dto_User:
+      properties:
+        _links:
+          $ref: '#/components/schemas/httpx.Links'
+        items:
+          items:
+            $ref: '#/components/schemas/dto.User'
+          type: array
+          uniqueItems: false
+        items_per_page:
+          type: integer
+        page:
+          type: integer
+        total_items:
+          type: integer
+      required:
+      - _links
+      - items
+      - items_per_page
+      - page
+      - total_items
+      type: object
+    httpx.FieldError:
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+      required:
+      - field
+      - message
+      type: object
+    httpx.Link:
+      properties:
+        href:
+          type: string
+        templated:
+          type: boolean
+        type:
+          type: string
+      required:
+      - href
+      type: object
+    httpx.Links:
+      additionalProperties:
+        $ref: '#/components/schemas/httpx.Link'
+      type: object
+    httpx.Problem:
+      properties:
+        detail:
+          type: string
+        errors:
+          items:
+            $ref: '#/components/schemas/httpx.FieldError'
+          type: array
+          uniqueItems: false
+        instance:
+          type: string
+        status:
+          type: integer
+        title:
+          type: string
+        type:
+          type: string
+      required:
+      - status
+      - title
+      - type
+      type: object
+  securitySchemes:
+    bearerAuth:
+      bearerFormat: JWS
+      scheme: bearer
+      type: http
+externalDocs:
+  description: ""
+  url: ""
 info:
+  description: Gestioneaza calculatoarele, clusterele, scripturile si maintainerii
+    asignati lor
   title: Job Management Service
   version: 1.0.0
-  description: Gestioneaza calculatoarele, clusterele, scripturile si maintainerii asignati lor.
-security:
-  - bearerAuth: []
-
+openapi: 3.1.0
 paths:
   /api/manager:
     get:
-      summary: Punctul de intrare, cu link-uri catre toate colectiile
       responses:
-        '200':
-          description: Link-urile catre colectii
+        "200":
           content:
-            application/json: {schema: {$ref: '#/components/schemas/Root'}}
-        '401': {$ref: '#/components/responses/Unauthorized'}
-        default: {$ref: '#/components/responses/Unexpected'}
-
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Root'
+          description: Link-urile catre colectii
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: 'Punctul de intrare: link-uri catre toate colectiile'
+  /api/manager/clusters:
+    get:
+      parameters:
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_Cluster'
+          description: O pagina de clustere
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Parametrii de paginare nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Lista clusterelor; maintainerul le vede doar pe cele repartizate lui
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.ClusterRequest'
+              description: Clusterul
+              summary: request
+        description: Clusterul
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Cluster'
+          description: Clusterul adaugat
+          headers:
+            Location:
+              description: Adresa clusterului
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii lipseste sau nu este JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Numele apartine altui cluster
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau cu valori nepermise
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Adauga un cluster
+  /api/manager/clusters/{id}:
+    delete:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Cluster'
+          description: Ultima reprezentare a clusterului
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Sterge un cluster; calculatoarele din el raman
+    get:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Cluster'
+          description: Clusterul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu este repartizat acestui maintainer
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Un cluster
+    put:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.ClusterRequest'
+              description: Clusterul
+              summary: request
+        description: Clusterul
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Cluster'
+          description: Clusterul a fost creat
+        "204":
+          description: Clusterul a fost inlocuit
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul nu este valid, corpul lipseste sau nu este JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Numele apartine altui cluster
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau cu valori nepermise
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Inlocuieste numele unui cluster; il creeaza daca nu exista
+  /api/manager/clusters/{id}/computers:
+    get:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_Computer'
+          description: O pagina de calculatoare
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul sau parametrii de paginare nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu este repartizat acestui maintainer
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Calculatoarele unui cluster
+  /api/manager/clusters/{id}/computers/{computerId}:
+    delete:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: computerId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "204":
+          description: Calculatorul a fost eliminat din cluster
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu exista sau nu contine calculatorul
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Elimina un calculator dintr-un cluster
+    get:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: computerId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Computer'
+          description: Calculatorul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu este repartizat acestui maintainer
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu exista sau nu contine calculatorul
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Un calculator din cluster
+    put:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: computerId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Computer'
+          description: Calculatorul a fost adaugat in cluster
+        "204":
+          description: Calculatorul era deja in cluster
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul sau calculatorul nu exista
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul este in alt cluster sau nu are aceleasi scripturi
+            ca acesta
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Adauga un calculator intr-un cluster
+  /api/manager/clusters/{id}/scripts:
+    get:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Doar scripturile active (true) sau doar cele inactive (false)
+        in: query
+        name: is_active
+        schema:
+          type: boolean
+      - description: Cu ?verbose sau ?verbose=true, fiecare script apare complet;
+          altfel doar id si _links
+        in: query
+        name: verbose
+        schema:
+          type: boolean
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_Ref'
+          description: O pagina de scripturi; cu verbose, fiecare element are toate
+            campurile din dto.Script
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul sau parametrii din adresa nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu este repartizat acestui maintainer
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Scripturile instalate pe un cluster
+  /api/manager/clusters/{id}/scripts/{scriptId}:
+    delete:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: scriptId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "204":
+          description: Scriptul a fost revocat
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu exista sau nu are scriptul instalat
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Revoca un script de pe toate calculatoarele unui cluster
+    get:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: scriptId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Script'
+          description: Scriptul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu este repartizat acestui maintainer
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu exista sau nu are scriptul instalat
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Un script instalat pe un cluster
+    put:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: scriptId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Script'
+          description: Scriptul a fost instalat
+        "204":
+          description: Scriptul era deja instalat
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul sau scriptul nu exista
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul nu are niciun calculator
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Instaleaza un script pe toate calculatoarele unui cluster
+  /api/manager/clusters/{id}/scripts/{scriptId}/tasks:
+    post:
+      parameters:
+      - description: Id-ul clusterului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: scriptId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Task'
+          description: Cererea a fost acceptata; task-ul arata starea rularii
+          headers:
+            Location:
+              description: Adresa task-ului, in Job Status Service
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar maintainerul caruia ii este repartizat clusterul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Clusterul sau scriptul nu exista
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Scriptul nu este activ, nu este instalat pe toate calculatoarele
+            sau clusterul este gol
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - maintainer
+      summary: Ruleaza un script pe toate calculatoarele unui cluster
+  /api/manager/clusters/{id}/users:
+    get:
+      parameters:
+      - description: Id-ul calculatorului sau al clusterului (ObjectID, 24 de caractere
+          hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_User'
+          description: O pagina de maintaineri
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul sau parametrii de paginare nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul sau clusterul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Maintainerii asignati
+  /api/manager/clusters/{id}/users/{id_user_grpc}:
+    delete:
+      parameters:
+      - description: Id-ul calculatorului sau al clusterului (ObjectID, 24 de caractere
+          hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Uid-ul contului din A&A Services (UUID)
+        in: path
+        name: id_user_grpc
+        required: true
+        schema:
+          maxLength: 36
+          minLength: 36
+          type: string
+      responses:
+        "204":
+          description: Maintainerul a fost revocat
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul sau clusterul nu exista, ori utilizatorul nu este
+            asignat lui
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Revoca un maintainer
+    get:
+      parameters:
+      - description: Id-ul calculatorului sau al clusterului (ObjectID, 24 de caractere
+          hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Uid-ul contului din A&A Services (UUID)
+        in: path
+        name: id_user_grpc
+        required: true
+        schema:
+          maxLength: 36
+          minLength: 36
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.User'
+          description: Maintainerul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul sau clusterul nu exista, ori utilizatorul nu este
+            asignat lui
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Un maintainer asignat
+    put:
+      parameters:
+      - description: Id-ul calculatorului sau al clusterului (ObjectID, 24 de caractere
+          hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Uid-ul contului din A&A Services (UUID)
+        in: path
+        name: id_user_grpc
+        required: true
+        schema:
+          maxLength: 36
+          minLength: 36
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.AssignmentRequest'
+              description: Numele de utilizator al maintainerului
+              summary: request
+        description: Numele de utilizator al maintainerului
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.User'
+          description: Maintainerul a fost asignat
+        "204":
+          description: Maintainerul era deja asignat
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid, corpul lipseste sau nu este
+            JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul, clusterul sau contul din A&A Services nu exista
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Contul nu are rolul de maintainer sau are alt nume de utilizator
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau gresite
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Asigneaza un maintainer; la prima asignare il adauga si in users
+  /api/manager/computers:
+    get:
+      parameters:
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_Computer'
+          description: O pagina de calculatoare
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Parametrii de paginare nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Lista calculatoarelor; maintainerul le vede doar pe cele repartizate
+        lui
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.ComputerRequest'
+              description: Calculatorul; hostname este optional
+              summary: request
+        description: Calculatorul; hostname este optional
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Computer'
+          description: Calculatorul adaugat
+          headers:
+            Location:
+              description: Adresa calculatorului
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii lipseste sau nu este JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: IP-ul sau hostname-ul apartine altui calculator
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau cu valori nepermise
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Adauga un calculator
+  /api/manager/computers/{id}:
+    delete:
+      parameters:
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Computer'
+          description: Ultima reprezentare a calculatorului
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Sterge un calculator, inclusiv din clustere si de la maintaineri
+    get:
+      parameters:
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Computer'
+          description: Calculatorul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul nu este repartizat acestui maintainer
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Un calculator
+    put:
+      parameters:
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.ComputerRequest'
+              description: Calculatorul; un hostname omis se sterge
+              summary: request
+        description: Calculatorul; un hostname omis se sterge
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Computer'
+          description: Calculatorul a fost creat
+        "204":
+          description: Calculatorul a fost inlocuit
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul nu este valid, corpul lipseste sau nu este JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: IP-ul sau hostname-ul apartine altui calculator
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau cu valori nepermise
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Inlocuieste IP-ul si hostname-ul unui calculator; il creeaza daca nu
+        exista
+  /api/manager/computers/{id}/scripts:
+    get:
+      parameters:
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Doar scripturile active (true) sau doar cele inactive (false)
+        in: query
+        name: is_active
+        schema:
+          type: boolean
+      - description: Cu ?verbose sau ?verbose=true, fiecare script apare complet;
+          altfel doar id si _links
+        in: query
+        name: verbose
+        schema:
+          type: boolean
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_Ref'
+          description: O pagina de scripturi; cu verbose, fiecare element are toate
+            campurile din dto.Script
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul sau parametrii din adresa nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul nu este repartizat acestui maintainer
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Scripturile instalate pe un calculator
+  /api/manager/computers/{id}/scripts/{scriptId}:
+    delete:
+      parameters:
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: scriptId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "204":
+          description: Scriptul a fost revocat
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul nu exista sau nu are scriptul instalat
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: 'Calculatorul face parte dintr-un cluster: scriptul se revoca
+            de pe cluster'
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Revoca un script de pe un calculator
+    get:
+      parameters:
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: scriptId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Script'
+          description: Scriptul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul nu este repartizat acestui maintainer
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul nu exista sau nu are scriptul instalat
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Un script instalat pe un calculator
+    put:
+      parameters:
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: scriptId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Script'
+          description: Scriptul a fost instalat
+        "204":
+          description: Scriptul era deja instalat
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul sau scriptul nu exista
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: 'Calculatorul face parte dintr-un cluster: scriptul se instaleaza
+            pe cluster'
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Instaleaza un script pe un calculator
+  /api/manager/computers/{id}/scripts/{scriptId}/tasks:
+    post:
+      parameters:
+      - description: Id-ul calculatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: scriptId
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Task'
+          description: Cererea a fost acceptata; task-ul arata starea rularii
+          headers:
+            Location:
+              description: Adresa task-ului, in Job Status Service
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar maintainerul caruia ii este repartizat calculatorul are
+            acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul sau scriptul nu exista
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Scriptul nu este activ sau nu este instalat pe calculator
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - maintainer
+      summary: Ruleaza un script pe un calculator
+  /api/manager/computers/{id}/users:
+    get:
+      parameters:
+      - description: Id-ul calculatorului sau al clusterului (ObjectID, 24 de caractere
+          hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_User'
+          description: O pagina de maintaineri
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul sau parametrii de paginare nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul sau clusterul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Maintainerii asignati
+  /api/manager/computers/{id}/users/{id_user_grpc}:
+    delete:
+      parameters:
+      - description: Id-ul calculatorului sau al clusterului (ObjectID, 24 de caractere
+          hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Uid-ul contului din A&A Services (UUID)
+        in: path
+        name: id_user_grpc
+        required: true
+        schema:
+          maxLength: 36
+          minLength: 36
+          type: string
+      responses:
+        "204":
+          description: Maintainerul a fost revocat
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul sau clusterul nu exista, ori utilizatorul nu este
+            asignat lui
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Revoca un maintainer
+    get:
+      parameters:
+      - description: Id-ul calculatorului sau al clusterului (ObjectID, 24 de caractere
+          hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Uid-ul contului din A&A Services (UUID)
+        in: path
+        name: id_user_grpc
+        required: true
+        schema:
+          maxLength: 36
+          minLength: 36
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.User'
+          description: Maintainerul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul sau clusterul nu exista, ori utilizatorul nu este
+            asignat lui
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Un maintainer asignat
+    put:
+      parameters:
+      - description: Id-ul calculatorului sau al clusterului (ObjectID, 24 de caractere
+          hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      - description: Uid-ul contului din A&A Services (UUID)
+        in: path
+        name: id_user_grpc
+        required: true
+        schema:
+          maxLength: 36
+          minLength: 36
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.AssignmentRequest'
+              description: Numele de utilizator al maintainerului
+              summary: request
+        description: Numele de utilizator al maintainerului
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.User'
+          description: Maintainerul a fost asignat
+        "204":
+          description: Maintainerul era deja asignat
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Un id din adresa nu este valid, corpul lipseste sau nu este
+            JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Calculatorul, clusterul sau contul din A&A Services nu exista
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Contul nu are rolul de maintainer sau are alt nume de utilizator
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau gresite
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Asigneaza un maintainer; la prima asignare il adauga si in users
   /api/manager/openapi.json:
     get:
-      summary: Acest document, in JSON
-      security: []
       responses:
-        '200':
-          description: Documentul OpenAPI
+        "200":
           content:
-            application/json: {schema: {type: object}}
-
-components:
-  securitySchemes:
-    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWS}
-
-  headers:
-    WWW-Authenticate: {required: true, schema: {type: string}, example: Bearer}
-
-  responses:
-    Unauthorized:
-      description: Token-ul lipseste sau este invalid, expirat ori revocat
-      headers: {WWW-Authenticate: {$ref: '#/components/headers/WWW-Authenticate'}}
-      content: &problem
-        application/problem+json: {schema: {$ref: '#/components/schemas/Problem'}}
-    Unexpected:
-      description: 'Alta eroare: 500 sau 503 (baza de date ori A&A Services nu raspunde)'
-      content: *problem
-
-  schemas:
-    Link:
-      type: object
-      required: [href]
-      properties:
-        href: {type: string}
-        type: {type: string, enum: [POST, PUT, DELETE], description: Metoda HTTP; lipsa inseamna GET}
-        templated: {type: boolean, description: href este un sablon (RFC 6570)}
-    Links:
-      description: Numele relatiei si link-ul ei
-      type: object
-      additionalProperties: {$ref: '#/components/schemas/Link'}
-    Root:
-      type: object
-      required: [_links]
-      properties: {_links: {$ref: '#/components/schemas/Links'}}
-    Problem:
-      description: Eroare, dupa RFC 9457
-      type: object
-      required: [type, title, status]
-      properties:
-        type: {type: string}
-        title: {type: string}
-        status: {type: integer}
-        detail: {type: string}
-        instance: {type: string}
-        errors:
-          type: array
-          items:
-            type: object
-            required: [field, message]
-            properties: {field: {type: string}, message: {type: string}}
+            application/json:
+              schema:
+                type: object
+          description: Documentul, in format JSON
+      summary: Documentul OpenAPI al serviciului
+  /api/manager/scripts:
+    get:
+      parameters:
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_Script'
+          description: O pagina de scripturi
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Parametrii de paginare nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Lista scripturilor
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.ScriptRequest'
+              description: Scriptul; is_active este optional (implicit false)
+              summary: request
+          multipart/form-data:
+            schema:
+              properties:
+                file:
+                  description: 'Fisierul scriptului: text UTF-8, cel mult 1 MiB'
+                  format: binary
+                  type: string
+                is_active:
+                  description: Daca scriptul poate fi rulat (implicit false)
+                  type: boolean
+                name:
+                  description: Numele scriptului
+                  type: string
+                store_comp:
+                  description: Calea absoluta unde ajunge scriptul pe calculator
+                  type: string
+              required:
+              - name
+              - store_comp
+              - file
+              type: object
+        description: Scriptul; is_active este optional (implicit false)
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Script'
+          description: Scriptul adaugat
+          headers:
+            Location:
+              description: Adresa scriptului
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii lipseste sau nu poate fi citit
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul sau fisierul depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul nu este nici JSON, nici multipart, sau fisierul nu este
+            text
+          headers:
+            Accept:
+              description: application/json, multipart/form-data
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau cu valori nepermise
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: 'Adauga un script: cu fisierul lui (multipart) sau pentru un fisier
+        aflat deja pe server (JSON)'
+  /api/manager/scripts/{id}:
+    delete:
+      parameters:
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Script'
+          description: Ultima reprezentare a scriptului
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Scriptul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Sterge un script, inclusiv de pe calculatoarele pe care este instalat
+    get:
+      parameters:
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Script'
+          description: Scriptul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Scriptul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth: []
+      summary: Un script
+    put:
+      parameters:
+      - description: Id-ul scriptului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.ScriptRequest'
+              description: Scriptul; is_active este optional (implicit false)
+              summary: request
+        description: Scriptul; is_active este optional (implicit false)
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.Script'
+          description: Scriptul a fost creat
+        "204":
+          description: Scriptul a fost inlocuit
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul nu este valid, corpul lipseste sau nu este JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau cu valori nepermise
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Inlocuieste un script; il creeaza daca nu exista
+  /api/manager/users:
+    get:
+      parameters:
+      - description: Numarul paginii
+        in: query
+        name: page
+        schema:
+          default: 1
+          maximum: 2147483647
+          minimum: 1
+          type: integer
+      - description: Numarul de elemente pe pagina
+        in: query
+        name: items_per_page
+        schema:
+          default: 10
+          maximum: 100
+          minimum: 1
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/httpx.Collection-dto_User'
+          description: O pagina de utilizatori
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Parametrii de paginare nu sunt valizi
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Lista utilizatorilor
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.UserRequest'
+              description: Uid-ul contului din A&A Services
+              summary: request
+        description: Uid-ul contului din A&A Services
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.User'
+          description: Utilizatorul adaugat
+          headers:
+            Location:
+              description: Adresa utilizatorului
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii lipseste sau nu este JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Contul este deja adaugat
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau gresite, ori cont inexistent
+            in A&A Services
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Adauga un utilizator pentru un cont existent in A&A Services
+  /api/manager/users/{id}:
+    delete:
+      parameters:
+      - description: Id-ul utilizatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.User'
+          description: Ultima reprezentare a utilizatorului
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Utilizatorul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Sterge un utilizator si asignarile lui; contul din A&A Services ramane
+    get:
+      parameters:
+      - description: Id-ul utilizatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.User'
+          description: Utilizatorul
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul din adresa nu este valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Utilizatorul nu exista
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Un utilizator
+    put:
+      parameters:
+      - description: Id-ul utilizatorului (ObjectID, 24 de caractere hexazecimale)
+        in: path
+        name: id
+        required: true
+        schema:
+          maxLength: 24
+          minLength: 24
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dto.UserRequest'
+              description: Uid-ul contului din A&A Services
+              summary: request
+        description: Uid-ul contului din A&A Services
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dto.User'
+          description: Utilizatorul a fost creat
+        "204":
+          description: Utilizatorul a fost inlocuit
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Id-ul nu este valid, corpul lipseste sau nu este JSON valid
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Token-ul lipseste sau nu este valid
+          headers:
+            WWW-Authenticate:
+              description: Bearer
+              schema:
+                type: string
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Doar administratorul are acces
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Contul apartine altui utilizator
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii depaseste 1 MiB
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Corpul cererii nu este JSON
+          headers:
+            Accept:
+              description: application/json
+              schema:
+                type: string
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Campuri lipsa, necunoscute sau gresite, ori cont inexistent
+            in A&A Services
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/httpx.Problem'
+          description: Eroare interna (500) sau serviciu indisponibil (503)
+      security:
+      - bearerAuth:
+        - admin
+      summary: Inlocuieste contul unui utilizator; il creeaza daca nu exista

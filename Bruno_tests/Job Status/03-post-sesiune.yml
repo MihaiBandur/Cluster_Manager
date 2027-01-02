@@ -6,7 +6,9 @@ info:
 http:
   method: POST
   url: "{{status}}/sessions"
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{maintainerToken}}"
 
 runtime:
   scripts:

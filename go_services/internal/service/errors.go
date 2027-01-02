@@ -14,21 +14,19 @@ type NotFoundError struct {
 // functie care afiseaza mesajul de eroare
 func (e *NotFoundError) Error() string { return e.Detail }
 
-// intoarce mesajul
+// pentru un NotFoundError se intoarce defapt  repository.ErrNotFound
 func (e *NotFoundError) Unwrap() error { return repository.ErrNotFound }
 
-// ConflictError: operatia contrazice starea curenta a resursei (409, RFC 9110, 15.5.10),
-// de exemplu un calculator care e deja in alt cluster.
+// ConflictError operatia contrazice starea curenta a resursei, este posibila atunci cand punem un script intr-un calculaotr dintr-un cluster
+
 type ConflictError struct {
 	Detail string
 }
 
 func (e *ConflictError) Error() string { return e.Detail }
 
-// ErrNotAssigned: un maintainer cere o resursa care nu i-a fost asignata (403).
 var ErrNotAssigned = errors.New("resursa nu este asignata acestui maintainer")
 
-// notFoundAs inlocuieste ErrNotFound din repository cu un mesaj care spune ce lipseste.
 func notFoundAs(err error, detail string) error {
 	if errors.Is(err, repository.ErrNotFound) {
 		return &NotFoundError{Detail: detail}

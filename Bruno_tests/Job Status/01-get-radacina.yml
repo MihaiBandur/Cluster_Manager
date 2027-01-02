@@ -6,7 +6,9 @@ info:
 http:
   method: GET
   url: "{{status}}"
-  auth: inherit
+  auth:
+    type: bearer
+    token: "{{maintainerToken}}"
 
 runtime:
   scripts:

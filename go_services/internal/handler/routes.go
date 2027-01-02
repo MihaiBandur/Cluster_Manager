@@ -16,8 +16,6 @@ import (
 
 const basePath = "/api/manager"
 
-// Dependencies sunt tot ce are nevoie router-ul. main.go le creeaza pe cele reale,
-// iar testele pun in locul lor variante false sau MongoDB-ul de test.
 type Dependencies struct {
 	Validator      auth.TokenValidator
 	Accounts       auth.AccountDirectory
@@ -27,13 +25,11 @@ type Dependencies struct {
 	Computers      repository.ComputerRepository
 	Clusters       repository.ClusterRepository
 	AllowedOrigins []string
-	// ScriptFiles: folderul in care se salveaza fisierele scripturilor (upload, 6.2).
-	ScriptFiles *files.ScriptStore
-	// Tasks si Executor: rularea scripturilor (6.3, 6.4).
-	Tasks        repository.TaskRepository
-	Executor     executor.Dispatcher
-	OpenAPI      []byte
-	JobStatusURL string
+	ScriptFiles    *files.ScriptStore
+	Tasks          repository.TaskRepository
+	Executor       executor.Dispatcher
+	OpenAPI        []byte
+	JobStatusURL   string
 }
 
 // NewRouter construieste router-ul complet: tratarea erorilor HTTP si rutele serviciului.
@@ -50,8 +46,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	})
 
 	router := httpx.NewEngine()
-	// CORS trebuie adaugat inaintea oricarei rute: in Gin, Use se aplica doar rutelor
-	// inregistrate dupa el. Asa ajunge si inaintea autentificarii, pentru preflight.
+
 	router.Use(httpx.CORS(deps.AllowedOrigins))
 	router.GET(openAPIPath, serveOpenAPI(deps.OpenAPI))
 	api := router.Group(basePath, auth.Middleware(deps.Validator))
@@ -60,7 +55,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 
 	api.GET("", rootHandler(deps.JobStatusURL))
 
-	// Scripturi: oricine le poate citi; doar adminul le gestioneaza (L3 2.1).
+	// Scripturi: oricine le poate citi; doar adminul le gestioneaza
 	scripts := &scriptHandler{repo: deps.Scripts, svc: svc, files: deps.ScriptFiles}
 	api.GET("/scripts", scripts.list)
 	api.GET("/scripts/:id", scripts.get)
@@ -68,24 +63,24 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	admin.PUT("/scripts/:id", scripts.replace)
 	admin.DELETE("/scripts/:id", scripts.delete)
 
-	// Calculatoare: maintainerul vede doar ce i-a fost repartizat (L3 2.1); service-ul filtreaza.
+	// Calculatoare: maintainerul vede doar ce i-a fost repartizat, adminul le gestioneaza
 	computers := &computerHandler{repo: deps.Computers, svc: svc}
 	api.GET("/computers", computers.list)
 	api.GET("/computers/:id", computers.get)
 	admin.POST("/computers", computers.create)
 	admin.PUT("/computers/:id", computers.replace)
 	admin.DELETE("/computers/:id", computers.delete)
-	// Scripturile instalate (L3 2.1: /computers/{id}/scripts, cu ?isActive si ?verbose).
+	// Scripturile instalate
 	api.GET("/computers/:id/scripts", computers.listScripts)
 	api.GET("/computers/:id/scripts/:scriptId", computers.getScript)
 	admin.PUT("/computers/:id/scripts/:scriptId", computers.installScript)
 	admin.DELETE("/computers/:id/scripts/:scriptId", computers.uninstallScript)
-	// Maintainerii asignati (SP 1.3).
+	// Maintainerii asignati
 	computerUsers := computerAssignments(svc)
 	admin.GET("/computers/:id/users", computerUsers.listUsers)
-	admin.GET("/computers/:id/users/:userId", computerUsers.getUser)
-	admin.PUT("/computers/:id/users/:userId", computerUsers.assignUser)
-	admin.DELETE("/computers/:id/users/:userId", computerUsers.unassignUser)
+	admin.GET("/computers/:id/users/:id_user_grpc", computerUsers.getUser)
+	admin.PUT("/computers/:id/users/:id_user_grpc", computerUsers.assignUser)
+	admin.DELETE("/computers/:id/users/:id_user_grpc", computerUsers.unassignUser)
 
 	// Clustere: aceleasi reguli ca la calculatoare.
 	clusters := &clusterHandler{repo: deps.Clusters, svc: svc}
@@ -94,25 +89,25 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	admin.POST("/clusters", clusters.create)
 	admin.PUT("/clusters/:id", clusters.replace)
 	admin.DELETE("/clusters/:id", clusters.delete)
-	// Calculatoarele din cluster (SP 1.3).
+	// Calculatoarele din cluster
 	api.GET("/clusters/:id/computers", clusters.listComputers)
 	api.GET("/clusters/:id/computers/:computerId", clusters.getComputer)
 	admin.PUT("/clusters/:id/computers/:computerId", clusters.addComputer)
 	admin.DELETE("/clusters/:id/computers/:computerId", clusters.removeComputer)
-	// Scripturile clusterului (SP 1.2): instalarea si revocarea se aplica tuturor calculatoarelor lui.
+	// Scripturile clusterului : instalarea si revocarea se aplica tuturor calculatoarelor lui.
 	api.GET("/clusters/:id/scripts", clusters.listScripts)
 	api.GET("/clusters/:id/scripts/:scriptId", clusters.getScript)
 	admin.PUT("/clusters/:id/scripts/:scriptId", clusters.installScript)
 	admin.DELETE("/clusters/:id/scripts/:scriptId", clusters.uninstallScript)
-	// Maintainerii asignati (SP 1.3).
+	// Maintainerii asignati
 	clusterUsers := clusterAssignments(svc)
 	admin.GET("/clusters/:id/users", clusterUsers.listUsers)
-	admin.GET("/clusters/:id/users/:userId", clusterUsers.getUser)
-	admin.PUT("/clusters/:id/users/:userId", clusterUsers.assignUser)
-	admin.DELETE("/clusters/:id/users/:userId", clusterUsers.unassignUser)
+	admin.GET("/clusters/:id/users/:id_user_grpc", clusterUsers.getUser)
+	admin.PUT("/clusters/:id/users/:id_user_grpc", clusterUsers.assignUser)
+	admin.DELETE("/clusters/:id/users/:id_user_grpc", clusterUsers.unassignUser)
 
 	// Task-uri: maintainerul porneste rularea unui script instalat pe un calculator al lui
-	// (SP 1.3, L3 2.2). Lista si starea task-urilor: adminul vede tot, maintainerul doar ale lui.
+	//Lista si starea task-urilor: adminul vede tot, maintainerul doar ale lui.
 	tasks := &taskHandler{svc: svc, statusURL: deps.JobStatusURL}
 	maintainer := api.Group("", auth.RequireMaintainer())
 	maintainer.POST("/computers/:id/scripts/:scriptId/tasks", tasks.launchOnComputer)
@@ -129,18 +124,29 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	return router
 }
 
+// @Summary Punctul de intrare: link-uri catre toate colectiile
+// @Security bearerAuth
+// @Produce application/problem+json
+// @Failure 401 {object} httpx.Problem "Token-ul lipseste sau nu este valid"
+// @Header 401 {string} WWW-Authenticate "Bearer"
+// @Failure default {object} httpx.Problem "Eroare interna (500) sau serviciu indisponibil (503)"
+// @Produce json
+// @Success 200 {object} dto.Root "Link-urile catre colectii"
+// @Router /api/manager [get]
 func rootHandler(statusURL string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.JSON(http.StatusOK, dto.Root{
-			Links: httpx.Links{
-				"self":         {Href: basePath},
-				"scripts":      {Href: basePath + "/scripts"},
-				"computers":    {Href: basePath + "/computers"},
-				"clusters":     {Href: basePath + "/clusters"},
-				"users":        {Href: basePath + "/users"},
-				"tasks":        {Href: statusTasksHref(statusURL)},
-				"service-desc": {Href: openAPIPath},
-			},
-		})
+		links := httpx.Links{
+			"self":         {Href: basePath},
+			"scripts":      {Href: basePath + "/scripts"},
+			"computers":    {Href: basePath + "/computers"},
+			"clusters":     {Href: basePath + "/clusters"},
+			"tasks":        {Href: statusTasksHref(statusURL)},
+			"service-desc": {Href: openAPIPath},
+		}
+
+		if auth.FromContext(c).IsAdmin() {
+			links["users"] = httpx.Link{Href: basePath + "/users"}
+		}
+		c.JSON(http.StatusOK, dto.Root{Links: links})
 	}
 }

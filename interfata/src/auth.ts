@@ -1,3 +1,5 @@
+// partea de autentificare din javascript cu interfata 
+
 import { createClient, ConnectError, Code } from '@connectrpc/connect'
 import { createGrpcWebTransport } from '@connectrpc/connect-web'
 import { Auth, Role } from './gen/auth_pb.js'
@@ -5,8 +7,8 @@ import { AUTH_URL } from './config.ts'
 
 
 
-
 const transport = createGrpcWebTransport({ baseUrl: AUTH_URL })
+
 export const auth = createClient(Auth, transport)
 
 const TOKEN_KEY = 'pos.token'
@@ -51,7 +53,7 @@ export function loadSession(): Session | null{
             const {role, exp} = readClaims(token)
             if(exp * 1000 >   Date.now()) return {token, username, role}
         }catch{
-            // token stricat: il tratam ca pe unul expirat
+            // token invalid 
 
         }
     }

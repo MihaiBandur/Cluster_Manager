@@ -10,6 +10,15 @@ http:
     type: bearer
     token: "{{maintainerToken}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK, fara link-ul users (doar adminul are acces)", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody()._links).to.not.have.property("users");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0

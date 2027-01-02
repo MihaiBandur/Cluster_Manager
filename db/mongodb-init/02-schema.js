@@ -1,9 +1,6 @@
-// Schema colectiilor din SP (Tabelele 2-5): validatori $jsonSchema si indexuri.
-//
-// Ruleaza automat o singura data, la prima pornire a containerului, dupa 01-create-users.js
-// (scripturile din /docker-entrypoint-initdb.d ruleaza in ordine alfabetica).
-// E scris ca sa poata fi rulat si manual, de cate ori e nevoie: daca o colectie exista deja,
-// ii actualizeaza validatorul (collMod), iar createIndex nu face nimic pentru un index existent.
+// Schema colectiilor mongodb
+// Ruleaza automat o singura data, la prima pornire a containerului dupa 01-create-users.js
+
 
 const dbName = process.env.MONGO_DB_NAME;
 if (!dbName) {
@@ -16,16 +13,14 @@ const objectIdList = { bsonType: "array", items: { bsonType: "objectId" } };
 const nonEmptyString = { bsonType: "string", minLength: 1 };
 const absolutePath = { bsonType: "string", pattern: "^/" }; // SP: "format cale absoluta"
 
-// Fiecare colectie: schema documentelor si indexurile.
-// Numele unui index e chiar numele campului: cand MongoDB raporteaza o cheie duplicata
-// (eroarea 11000), mesajul contine numele indexului, deci serviciul stie ce camp sa raporteze (409).
+
 const collections = {
-  // SP, Tabelul 2
-  users: {
+  // Tabelul  users, _id(mongodb id ), id_user_grpc, userName, id_comp_clust
+  users: { 
     schema: {
       bsonType: "object",
-      required: ["id_user_grpc", "userName"],
-      additionalProperties: false,
+      required: ["id_user_grpc", "userName"], // sunt oblogatorii 
+      additionalProperties: false, // nu mai puteam adauga alte campuri in document decat cele din properties
       properties: {
         _id: { bsonType: "objectId" },
         id_user_grpc: {
@@ -48,9 +43,10 @@ const collections = {
       },
     },
     indexes: [{ key: { id_user_grpc: 1 }, options: { name: "id_user_grpc", unique: true } }],
+    // cream o lista in care mongodb cauta dupa id_user_grpc in ordine crescatoare
   },
 
-  // SP, Tabelul 3
+  // Tabelul computers 
   computers: {
     schema: {
       bsonType: "object",
@@ -59,26 +55,31 @@ const collections = {
       properties: {
         _id: { bsonType: "objectId" },
         IP: nonEmptyString,
-        hostname: nonEmptyString, // poate lipsi (SP), dar nu poate fi gol
+        hostname: nonEmptyString, 
         id_script: objectIdList,
         id_users: objectIdList,
       },
     },
     indexes: [
-      { key: { IP: 1 }, options: { name: "IP", unique: true } },
-      // Index unic partial: se aplica doar documentelor care au hostname. Fara filtru,
-      // MongoDB ar trata toate hostname-urile lipsa ca pe aceeasi valoare (null) si ar refuza
-      // al doilea calculator fara hostname.
+      { key: { IP: 1 },
+       options: { name: "IP", unique: true }
+      },
       {
         key: { hostname: 1 },
-        options: { name: "hostname", unique: true, partialFilterExpression: { hostname: { $exists: true } } },
+        options: { name: "hostname", unique: true, partialFilterExpression: { hostname: { $exists: true } } }, 
+        // conditia de unicitate este scrisa asa deoarece 
+        // atunci cand hostname-ul exista acesta ar trebuei sa fie unic 
       },
-      // Pentru stergerea in cascada a unui utilizator: gaseste calculatoarele care il au in id_users.
-      { key: { id_users: 1 }, options: { name: "id_users" } },
+      
+      { key: { id_users: 1 },
+        options: { name: "id_users" }
+        //este creat un index ptr users in computers deoarece vrem
+        //in care vrem sa stergem un user, pentru optimezare stergerii
+      },
     ],
   },
 
-  // SP, Tabelul 4
+  //Tabelul clusters
   clusters: {
     schema: {
       bsonType: "object",
@@ -93,15 +94,13 @@ const collections = {
     },
     indexes: [
       { key: { nume: 1 }, options: { name: "nume", unique: true } },
-      // Pentru intrebarea "in ce cluster e acest calculator?" (un calculator e in cel mult unul).
+      
       { key: { id_comp: 1 }, options: { name: "id_comp" } },
       { key: { id_users: 1 }, options: { name: "id_users" } },
     ],
   },
 
-  // SP, Tabelul 6, plus campurile cerute de executorul din student-kit (SP permite: "puteti
-  // propune scheme noi"): target (pe ce ruleaza), message si results (scrise de executor).
-  // date, state, status si notification pot lipsi (SP); state lipsa = pending.
+  //Tabelul tasks
   tasks: {
     schema: {
       bsonType: "object",
@@ -124,19 +123,19 @@ const collections = {
         state: { enum: ["pending", "active", "finished"] },
         status: { bsonType: "string" },
         message: { bsonType: "string" },
-        results: { bsonType: "array", items: { bsonType: "object" } }, // un rezultat per calculator
+        results: { bsonType: "array", items: { bsonType: "object" } }, 
         notification: { bsonType: "bool" },
       },
     },
     indexes: [
-      // Istoricul unui maintainer: task-urile lui, in ordinea id-urilor.
+      //se sorteza dupa id-ul utilizatorului si in caz de egalitate 
+      //al id-urilor se sorteaza dupa id-ul task-ului
       { key: { id_user: 1, _id: 1 }, options: { name: "id_user" } },
-      // Executorul cauta periodic task-urile pending ratate (student-kit, RESCAN_SECONDS).
       { key: { state: 1 }, options: { name: "state" } },
     ],
   },
 
-  // SP, Tabelul 5
+  // Tabelul scripts
   scripts: {
     schema: {
       bsonType: "object",
@@ -147,7 +146,7 @@ const collections = {
         name: nonEmptyString,
         store_path: absolutePath,
         store_comp: absolutePath,
-        is_active: { bsonType: "bool" }, // poate lipsi: echivalent cu false (SP)
+        is_active: { bsonType: "bool" }, 
       },
     },
     indexes: [],
@@ -156,19 +155,19 @@ const collections = {
 
 const existing = projectDb.getCollectionNames();
 for (const [name, spec] of Object.entries(collections)) {
-  // strict + error: orice insert sau update care nu respecta schema e refuzat.
+  // strict + error orice insert sau update care nu respecta schema e refuzat.
   const validation = {
     validator: { $jsonSchema: spec.schema },
     validationLevel: "strict",
     validationAction: "error",
   };
   if (existing.includes(name)) {
-    projectDb.runCommand({ collMod: name, ...validation });
+    projectDb.runCommand({ collMod: name, ...validation }); // actualizeaza regulile 
   } else {
-    projectDb.createCollection(name, validation);
+    projectDb.createCollection(name, validation); // creeaza colectia
   }
   for (const index of spec.indexes) {
-    projectDb.getCollection(name).createIndex(index.key, index.options);
+    projectDb.getCollection(name).createIndex(index.key, index.options);// se creeaza indecsi pentru colectii 
   }
   print(`Colectia ${name}: schema si ${spec.indexes.length} indexuri.`);
 }

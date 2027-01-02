@@ -13,8 +13,7 @@ grpc:
       message: |-
         {
           "token": "{{adminToken}}",
-          "username": "{{process.env.MAINTAINER_USERNAME}}",
-          "role": "MAINTAINER"
+          "username": "{{process.env.MAINTAINER_USERNAME}}"
         }
   auth: inherit
 

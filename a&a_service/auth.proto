@@ -38,8 +38,6 @@ message ListUsersResponse{
 message CreateAccountRequest{
     string token = 1;
     string username = 2;
-    Role role = 3;
-
 }
 
 message CreateAccountResponse{

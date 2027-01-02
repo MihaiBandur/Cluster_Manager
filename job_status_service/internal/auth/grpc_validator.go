@@ -43,7 +43,6 @@ func (v *GRPCValidator) Validate(ctx context.Context, token string) (Identity, e
 	return Identity{UID: resp.GetUid(), Role: roleFromProto(resp.GetRole())}, nil
 }
 
-// grpcError traduce codul unei erori gRPC in erorile pachetului auth.
 func grpcError(method string, err error) error {
 	switch status.Code(err) {
 	case codes.Unauthenticated, codes.PermissionDenied:

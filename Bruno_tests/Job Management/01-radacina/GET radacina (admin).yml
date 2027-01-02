@@ -10,6 +10,15 @@ http:
     type: bearer
     token: "{{adminToken}}"
 
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 OK, cu link-ul users", function () {
+          expect(res.getStatus()).to.equal(200);
+          expect(res.getBody()._links.users.href).to.equal("/api/manager/users");
+        });
+
 settings:
   encodeUrl: true
   timeout: 0
